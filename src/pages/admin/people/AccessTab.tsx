@@ -10,6 +10,9 @@ import { notifySuccess } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import { PaneCard, SystemChip } from './peopleParts';
 import { accessRows, personSystems, type AccessRow } from './peopleRules';
+import { OpenJobs } from './OpenJobs';
+import { checkOpenWork } from './useOpenWork';
+import { goesAnyway, type OpenWorkCheck } from './openWork';
 import { TemporaryTag } from './TemporaryTag';
 import type { PersonActions } from './personActions';
 
@@ -116,9 +119,21 @@ function ChangeRoleDialog({
   const [choice, setChoice] = useState(row?.roleCodes[0] ?? '');
   const [busy, setBusy] = useState<null | 'save' | 'remove'>(null);
   const [problem, setProblem] = useState('');
+  // Suite spec 0021, AC-16: leaving VRMS releases the person's jobs, so Remove checks them first
+  const [jobs, setJobs] = useState<OpenWorkCheck | null>(null);
   const onlyAccess = personSystems(person).length === 1;
 
   if (!row || !system) return null;
+
+  const remove = async () => {
+    if (system !== 'VRMS' || jobs) return send('remove');
+    setBusy('remove');
+    setProblem('');
+    const check = await checkOpenWork(person.id, personSystems(person));
+    if (!goesAnyway(check)) return send('remove');
+    setBusy(null);
+    setJobs(check);
+  };
 
   const send = async (kind: 'save' | 'remove') => {
     const next = kind === 'save' ? [{ role: choice, system }] : [];
@@ -182,6 +197,7 @@ function ChangeRoleDialog({
             </label>
           ))}
         </fieldset>
+        {jobs && <OpenJobs check={jobs} />}
         {problem && (
           <p role="alert" className="text-body text-destructive">
             {problem}
@@ -195,9 +211,9 @@ function ChangeRoleDialog({
               className="-ml-3"
               disabled={onlyAccess || Boolean(busy)}
               loading={busy === 'remove'}
-              onClick={() => void send('remove')}
+              onClick={() => void remove()}
             >
-              Remove from {system}
+              {jobs ? 'Remove anyway' : `Remove from ${system}`}
             </Button>
             {onlyAccess && (
               <span className="text-caption font-normal text-muted-foreground">

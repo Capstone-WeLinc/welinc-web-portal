@@ -137,7 +137,14 @@ export type CatalogRole = {
   /** False for a custom role (suite spec 0018, child 0002 AC-29); older answers leave it out. */
   builtIn?: boolean;
 };
-export type CatalogSystem = { code: SystemCode; name: string; maxRolesPerUser: number; roles: CatalogRole[] };
+export type CatalogSystem = {
+  code: SystemCode;
+  name: string;
+  maxRolesPerUser: number;
+  roles: CatalogRole[];
+  /** Where the system's web app lives; null when it has none (suite spec 0021 links a VRMS job here). */
+  webAddress?: string | null;
+};
 
 export type EventCatalog = {
   categories: { code: string; label: string }[];
@@ -233,6 +240,31 @@ export function listPeople(params: {
 export function getPerson(id: string, system: Scope = null): Promise<PersonDetail> {
   return withStepUp(
     async () => (await api.get<PersonDetail>(`/auth/admin/users/${id}`, { params: scoped(system) })).data,
+  );
+}
+
+/** Suite spec 0021: the four statuses a repair job can wait in while its mechanic holds it. */
+export type OpenJobStatus = 'OPEN' | 'ASSIGNED' | 'IN_PROGRESS' | 'ON_HOLD';
+export type OpenJob = { id: string; number: string; plate: string; status: OpenJobStatus };
+export type OpenWorkEntry = {
+  system: SystemCode;
+  status: 'CHECKED' | 'UNAVAILABLE' | 'NOT_CHECKED';
+  total: number | null;
+  jobs: OpenJob[] | null;
+  canOpen: boolean;
+};
+export type OpenWork = { systems: OpenWorkEntry[] };
+
+/** AC-7: the portal gives the whole read at most this long. */
+export const OPEN_WORK_TIMEOUT_MS = 5000;
+
+/**
+ * `GET /auth/admin/users/:id/open-work` (suite spec 0021, AC-7): the person's open jobs. The
+ * portal leaves `system` out, so every admin gets every system the person holds (AC-11).
+ */
+export function getOpenWork(id: string): Promise<OpenWork> {
+  return withStepUp(
+    async () => (await api.get<OpenWork>(`/auth/admin/users/${id}/open-work`, { timeout: OPEN_WORK_TIMEOUT_MS })).data,
   );
 }
 
