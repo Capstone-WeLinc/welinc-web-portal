@@ -29,6 +29,9 @@ import {
   type Scope,
 } from '@/lib/adminApi';
 import { OrphanBadge } from '../people/Badges';
+import { OpenJobs } from '../people/OpenJobs';
+import { checkOpenWork } from '../people/useOpenWork';
+import { goesAnyway, type OpenWorkCheck } from '../people/openWork';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { NoSystemScope, Segmented, SystemSwitcher, Toolbar, ViewEmpty, ViewError, ViewHeader } from '../AdminStates';
@@ -95,6 +98,7 @@ function PendingList({ system, onChanged }: { system: Scope; onChanged?: () => v
   const [attempt, setAttempt] = useState(0);
   const [rejecting, setRejecting] = useState<DeletionRequest | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{ request: DeletionRequest; check: OpenWorkCheck } | null>(null);
   const { state, replace } = useAsync(`${system ?? 'all'}|${attempt}`, async () => (await pendingDeletions(system)).data);
 
   const drop = (id: string) => replace((current) => current.filter((r) => r.id !== id));
@@ -106,11 +110,25 @@ function PendingList({ system, onChanged }: { system: Scope; onChanged?: () => v
       onChanged?.();
       notifySuccess(`${request.user?.name ?? 'The account'} is deleted. You can restore it during the grace period.`);
       drop(request.id);
+      return true;
     } catch (err) {
       notifyError(errorMessage(err, "We couldn't approve this request."));
+      return false;
     } finally {
       setBusy(null);
     }
+  };
+
+  // Suite spec 0021, AC-15: the person's open jobs first, on that row's button; nothing to say
+  // approves at once, as before. Whose jobs: the request's user, never the request id.
+  const startApprove = async (request: DeletionRequest) => {
+    const user = request.user;
+    if (!user) return void approve(request);
+    setBusy(request.id);
+    const check = await checkOpenWork(user.id, user.systems);
+    if (!goesAnyway(check)) return void approve(request);
+    setBusy(null);
+    setConfirming({ request, check });
   };
 
   if (state.kind === 'error') {
@@ -171,7 +189,7 @@ function PendingList({ system, onChanged }: { system: Scope; onChanged?: () => v
                 <Button variant="outline" disabled={busy !== null} onClick={() => setRejecting(request)}>
                   Reject
                 </Button>
-                <Button loading={busy === request.id} disabled={busy !== null} onClick={() => void approve(request)}>
+                <Button loading={busy === request.id} disabled={busy !== null} onClick={() => void startApprove(request)}>
                   Approve
                 </Button>
               </div>
@@ -179,6 +197,7 @@ function PendingList({ system, onChanged }: { system: Scope; onChanged?: () => v
           </Row>
         ))}
       </DataTable>
+      <ApproveAnywayDialog pending={confirming} onClose={() => setConfirming(null)} onApprove={approve} />
       <RejectDialog
         request={rejecting}
         system={system}
@@ -190,6 +209,51 @@ function PendingList({ system, onChanged }: { system: Scope; onChanged?: () => v
         }}
       />
     </>
+  );
+}
+
+/** Suite spec 0021, AC-15: approving someone who holds open jobs, or whose jobs couldn't be checked. */
+function ApproveAnywayDialog({
+  pending,
+  onClose,
+  onApprove,
+}: {
+  pending: { request: DeletionRequest; check: OpenWorkCheck } | null;
+  onClose: () => void;
+  onApprove: (request: DeletionRequest) => Promise<boolean>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const name = pending?.request.user?.name ?? 'this person';
+  return (
+    <AlertDialog open={pending !== null} onOpenChange={(open) => !open && !busy && onClose()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Approve deleting {name}&apos;s account?</AlertDialogTitle>
+          <AlertDialogDescription>
+            They are signed out and can&apos;t sign in. You can restore the account during the grace period.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {pending && <OpenJobs check={pending.check} />}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={busy || !pending}
+            onClick={(e) => {
+              e.preventDefault();
+              if (!pending) return;
+              setBusy(true);
+              void onApprove(pending.request).then((ok) => {
+                setBusy(false);
+                if (ok) onClose();
+              });
+            }}
+          >
+            Approve anyway
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

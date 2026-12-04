@@ -35,6 +35,9 @@ import {
   type PersonDetail,
 } from '@/lib/adminApi';
 import { notifyError, notifySuccess } from '@/lib/notify';
+import { OpenJobs } from './OpenJobs';
+import { useOpenWorkCheck } from './useOpenWork';
+import { goesAnyway, type OpenWorkCheck } from './openWork';
 import type { PersonActions } from './personActions';
 import { actionSystem, isPending, orList, personSystems, viewerAdmins } from './peopleRules';
 
@@ -215,6 +218,7 @@ export function PersonHeaderActions({
               : 'They’re signed out now and can’t sign in until reactivated. Their open work gets flagged for reassignment.'
           }
           action="Deactivate"
+          guard={{ personId: person.id, systems: personSystems(person), anyway: 'Deactivate anyway' }}
           onConfirm={() =>
             run(
               () => setPersonActive(person.id, system, false),
@@ -243,6 +247,7 @@ export function PersonHeaderActions({
         body="They are signed out and can't sign in. You can restore the account during the grace period; after that their name and email are erased for good."
         action="Delete account"
         destructive
+        guard={{ personId: person.id, systems: personSystems(person), anyway: 'Delete anyway' }}
         onConfirm={() =>
           run(
             // AC-16: a suite admin deletes with no system; a system admin sends AC-16's system
@@ -375,49 +380,82 @@ function EditDetailsDialog({
   );
 }
 
-function ConfirmAction({
-  open,
-  onOpenChange,
-  title,
-  body,
-  action,
-  destructive,
-  onConfirm,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+/** Suite spec 0021: a close account confirm first asks for the person's open jobs. */
+type OpenWorkGuard = { personId: string; systems: SystemCode[]; anyway: string };
+
+type ConfirmContentProps = {
   title: string;
   body: string;
   action: string;
   destructive?: boolean;
+  guard?: OpenWorkGuard;
   onConfirm: () => Promise<boolean>;
-}) {
+};
+
+type ConfirmState = { busy: boolean; setBusy: (busy: boolean) => void; onDone: () => void };
+
+function ConfirmAction({
+  open,
+  onOpenChange,
+  ...content
+}: { open: boolean; onOpenChange: (open: boolean) => void } & ConfirmContentProps) {
   const [busy, setBusy] = useState(false);
   return (
     <AlertDialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
       <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{body}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant={destructive ? 'destructive' : 'default'}
-            disabled={busy}
-            onClick={(e) => {
-              e.preventDefault();
-              setBusy(true);
-              void onConfirm().then((ok) => {
-                setBusy(false);
-                if (ok) onOpenChange(false);
-              });
-            }}
-          >
-            {action}
-          </AlertDialogAction>
-        </AlertDialogFooter>
+        {/* Mounted only while open, so the open jobs read runs afresh at each opening (AC-7) */}
+        {content.guard ? (
+          <GuardedBody {...content} guard={content.guard} busy={busy} setBusy={setBusy} onDone={() => onOpenChange(false)} />
+        ) : (
+          <ConfirmBody {...content} check={null} busy={busy} setBusy={setBusy} onDone={() => onOpenChange(false)} />
+        )}
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+function GuardedBody(props: ConfirmContentProps & ConfirmState & { guard: OpenWorkGuard }) {
+  const check = useOpenWorkCheck(props.guard.personId, props.guard.systems);
+  return <ConfirmBody {...props} check={check} />;
+}
+
+function ConfirmBody({
+  title,
+  body,
+  action,
+  destructive,
+  guard,
+  onConfirm,
+  busy,
+  setBusy,
+  onDone,
+  check,
+}: ConfirmContentProps & ConfirmState & { check: OpenWorkCheck | null }) {
+  const label = check && guard && goesAnyway(check) ? guard.anyway : action;
+  return (
+    <>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{title}</AlertDialogTitle>
+        <AlertDialogDescription>{body}</AlertDialogDescription>
+      </AlertDialogHeader>
+      {check && <OpenJobs check={check} />}
+      <AlertDialogFooter>
+        <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+        <AlertDialogAction
+          variant={destructive ? 'destructive' : 'default'}
+          disabled={busy || check?.kind === 'checking'}
+          onClick={(e) => {
+            e.preventDefault();
+            setBusy(true);
+            void onConfirm().then((ok) => {
+              setBusy(false);
+              if (ok) onDone();
+            });
+          }}
+        >
+          {label}
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </>
   );
 }
