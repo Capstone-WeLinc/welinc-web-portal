@@ -267,7 +267,7 @@ describe('Approving a deletion request (AC-15)', () => {
     renderView([request()]);
     await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByRole('heading', { name: "Approve deleting Alberto Santiago's account?" })).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: "Delete Alberto Santiago's account?" })).toBeInTheDocument();
     expect(within(dialog).getByText('They have 2 open repair jobs.')).toBeInTheDocument();
     expect(api.getOpenWork).toHaveBeenCalledWith('p1');
     expect(api.approveDeletion).not.toHaveBeenCalled();
@@ -275,19 +275,44 @@ describe('Approving a deletion request (AC-15)', () => {
     expect(api.approveDeletion).toHaveBeenCalledWith('r1', 'VRMS');
   });
 
-  it('approves at once with no open jobs', async () => {
+  const askedTitle = "Delete Alberto Santiago's account?";
+
+  it('asks first with no open jobs: Cancel approves nothing', async () => {
     api.getOpenWork.mockResolvedValue(noJobs);
     renderView([request()]);
     await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
-    expect(api.approveDeletion).toHaveBeenCalledWith('r1', 'VRMS');
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByRole('heading', { name: askedTitle })).toBeInTheDocument();
+    expect(within(dialog).queryByText(/open repair job/)).not.toBeInTheDocument();
+    expect(api.approveDeletion).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(api.approveDeletion).not.toHaveBeenCalled();
   });
 
-  it('approves at once, with no read, when the request names no person', async () => {
+  it('approves only on Delete account, with focus on Cancel and Escape closing', async () => {
+    api.getOpenWork.mockResolvedValue(noJobs);
+    api.approveDeletion.mockResolvedValue({});
+    renderView([request()]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(api.approveDeletion).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete account' }));
+    expect(api.approveDeletion).toHaveBeenCalledTimes(1);
+    expect(api.approveDeletion).toHaveBeenCalledWith('r1', 'VRMS');
+  });
+
+  it('asks first, with no read, when the request names no person', async () => {
     renderView([request({ user: undefined })]);
     await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByRole('heading', { name: "Delete this person's account?" })).toBeInTheDocument();
     expect(api.getOpenWork).not.toHaveBeenCalled();
-    expect(api.approveDeletion).toHaveBeenCalledWith('r1', 'VRMS');
+    expect(api.approveDeletion).not.toHaveBeenCalled();
   });
 
   it('asks Approve anyway when VRMS does not answer', async () => {
