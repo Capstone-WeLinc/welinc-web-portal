@@ -119,14 +119,14 @@ function PendingList({ system, onChanged }: { system: Scope; onChanged?: () => v
     }
   };
 
-  // Suite spec 0021, AC-15: the person's open jobs first, on that row's button; nothing to say
-  // approves at once, as before. Whose jobs: the request's user, never the request id.
+  // Suite spec 0021, AC-15: the person's open jobs first, on that row's button, then the confirm
+  // dialog every time: an approve deletes the account. Whose jobs: the request's user, never the
+  // request id.
   const startApprove = async (request: DeletionRequest) => {
     const user = request.user;
-    if (!user) return void approve(request);
+    if (!user) return setConfirming({ request, check: { kind: 'none' } });
     setBusy(request.id);
     const check = await checkOpenWork(user.id, user.systems);
-    if (!goesAnyway(check)) return void approve(request);
     setBusy(null);
     setConfirming({ request, check });
   };
@@ -197,7 +197,7 @@ function PendingList({ system, onChanged }: { system: Scope; onChanged?: () => v
           </Row>
         ))}
       </DataTable>
-      <ApproveAnywayDialog pending={confirming} onClose={() => setConfirming(null)} onApprove={approve} />
+      <ApproveDialog pending={confirming} onClose={() => setConfirming(null)} onApprove={approve} />
       <RejectDialog
         request={rejecting}
         system={system}
@@ -212,8 +212,11 @@ function PendingList({ system, onChanged }: { system: Scope; onChanged?: () => v
   );
 }
 
-/** Suite spec 0021, AC-15: approving someone who holds open jobs, or whose jobs couldn't be checked. */
-function ApproveAnywayDialog({
+/**
+ * Confirms every approve. Suite spec 0021, AC-15 adds the open jobs block and "Approve anyway"
+ * when the person holds open jobs or their jobs couldn't be checked. Cancel gets focus first.
+ */
+function ApproveDialog({
   pending,
   onClose,
   onApprove,
@@ -224,13 +227,14 @@ function ApproveAnywayDialog({
 }) {
   const [busy, setBusy] = useState(false);
   const name = pending?.request.user?.name ?? 'this person';
+  const anyway = pending ? goesAnyway(pending.check) : false;
   return (
     <AlertDialog open={pending !== null} onOpenChange={(open) => !open && !busy && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Approve deleting {name}&apos;s account?</AlertDialogTitle>
+          <AlertDialogTitle>Delete {name}&apos;s account?</AlertDialogTitle>
           <AlertDialogDescription>
-            They are signed out and can&apos;t sign in. You can restore the account during the grace period.
+            They are signed out and lose access now. You can restore the account from the Restore tab during the grace period.
           </AlertDialogDescription>
         </AlertDialogHeader>
         {pending && <OpenJobs check={pending.check} />}
@@ -249,7 +253,7 @@ function ApproveAnywayDialog({
               });
             }}
           >
-            Approve anyway
+            {anyway ? 'Approve anyway' : 'Delete account'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
