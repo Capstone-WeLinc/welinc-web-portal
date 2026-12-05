@@ -39,7 +39,7 @@ function StatCard({
       <span className="flex flex-wrap items-center gap-2.5">
         <span className="font-mono text-display font-semibold">{value}</span>
         {showHot && (
-          <span className="rounded-full bg-highlight px-2 py-0.5 text-caption font-semibold text-highlight-foreground">
+          <span className="rounded-pill bg-highlight px-2 py-0.5 text-caption font-semibold text-highlight-foreground">
             Needs you
           </span>
         )}

@@ -1,38 +1,36 @@
-import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import type { PeopleStatus } from '@/lib/adminApi';
 import { STATUS_LABELS } from './personStatus';
 
-const PILL = 'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-medium tracking-wide uppercase';
-
-/** design.md: a status pill pairs color with its text label, soft tint and darker text. */
-const STATUS_STYLE: Record<PeopleStatus, string> = {
-  LOCKED: 'bg-destructive/10 text-destructive',
-  SETUP_PENDING: 'bg-highlight text-highlight-foreground',
-  EMAIL_NOT_VERIFIED: 'bg-highlight/40 text-foreground',
-  ACTIVE: 'bg-success-fill/15 text-success',
-  INACTIVE: 'bg-muted text-muted-strong',
-  PENDING_DELETION: 'border border-destructive text-destructive',
+/** Suite spec 0022: the people badges are the shared Soft square pills, sentence case. */
+const STATUS_VARIANT: Record<PeopleStatus, 'destructive' | 'warning' | 'success' | 'secondary'> = {
+  LOCKED: 'destructive',
+  SETUP_PENDING: 'warning',
+  EMAIL_NOT_VERIFIED: 'warning',
+  ACTIVE: 'success',
+  INACTIVE: 'secondary',
+  PENDING_DELETION: 'warning',
 };
 
 export function StatusBadge({ status }: { status: PeopleStatus }) {
-  return <span className={cn(PILL, STATUS_STYLE[status])}>{STATUS_LABELS[status]}</span>;
+  return <Badge variant={STATUS_VARIANT[status]}>{STATUS_LABELS[status]}</Badge>;
 }
 
 export function DeletedBadge() {
-  return <span className={cn(PILL, 'bg-destructive text-destructive-foreground')}>Deleted</span>;
+  return <Badge variant="destructive">Deleted</Badge>;
 }
 
 /** AC-23: a role that ends on its own (temporary access, AC-11). */
 export function TemporaryBadge({ until }: { until: string }) {
-  const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(until));
-  return <span className={cn(PILL, 'border border-highlight text-foreground')}>Temporary until {time}</span>;
+  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Manila' }).format(new Date(until));
+  return <Badge variant="secondary">Temporary until {time}</Badge>;
 }
 
 export function SuiteAdminBadge() {
-  return <span className={cn(PILL, 'bg-primary text-primary-foreground')}>Suite admin</span>;
+  return <Badge variant="default">Suite admin</Badge>;
 }
 
 /** AC-21: no other active admin of the person's systems is left to decide. */
 export function OrphanBadge() {
-  return <span className={cn(PILL, 'bg-destructive/10 text-destructive')}>No admin left</span>;
+  return <Badge variant="destructive">No admin left</Badge>;
 }
