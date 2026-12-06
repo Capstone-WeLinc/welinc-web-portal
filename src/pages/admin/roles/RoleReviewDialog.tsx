@@ -254,12 +254,12 @@ function GroupFold({ group }: { group: ChangeGroup }) {
         />
         <span className="flex-1 text-body font-semibold text-foreground">{group.name}</span>
         {added > 0 && (
-          <span className="font-mono text-caption text-success">
+          <span className="tabular-nums text-caption text-success">
             <span className="sr-only">allowed </span>+{added}
           </span>
         )}
         {removed > 0 && (
-          <span className="font-mono text-caption text-error">
+          <span className="tabular-nums text-caption text-error">
             <span className="sr-only">taken away </span>−{removed}
           </span>
         )}
@@ -269,7 +269,7 @@ function GroupFold({ group }: { group: ChangeGroup }) {
           <ul className="flex flex-col gap-0.5 pr-6 pb-2.5 pl-12">
             {group.items.map((item) => (
               <li key={item.key} className="flex gap-2.5 py-0.5 text-small">
-                <span aria-hidden="true" className={cn('w-2.5 font-mono', item.allowed ? 'text-success' : 'text-error')}>
+                <span aria-hidden="true" className={cn('w-2.5 tabular-nums', item.allowed ? 'text-success' : 'text-error')}>
                   {item.allowed ? '+' : '−'}
                 </span>
                 <span className={item.allowed ? 'text-foreground' : 'text-muted-strong'}>

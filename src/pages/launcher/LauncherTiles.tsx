@@ -17,7 +17,7 @@ const TILE =
 function TileText({ code, label, bottom }: { code: string; label: string; bottom: ReactNode }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col md:contents">
-      <span className="text-heading font-extrabold tracking-tight text-sidebar md:mt-4.5 md:text-tile-code">{code}</span>
+      <span className="text-heading font-bold tracking-tight text-sidebar md:mt-4.5 md:text-tile-code">{code}</span>
       <span className="mt-1.5 font-mono text-tile-name text-muted-foreground uppercase md:mt-2.5 xl:truncate">{label}</span>
       <span className="mt-2 text-small md:mt-auto md:pt-2">{bottom}</span>
     </span>
@@ -101,7 +101,7 @@ export const SuiteTile = forwardRef<
 /** The small mono "Systems" and "Admin" labels over the tiles. */
 export function TileLabel({ children, className, style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   return (
-    <p className={cn('-mb-1 font-mono text-label tracking-widest text-muted-foreground md:-mb-2', className)} style={style}>
+    <p className={cn('-mb-1 font-mono text-label tracking-widest text-muted-foreground uppercase md:-mb-2', className)} style={style}>
       {children}
     </p>
   );

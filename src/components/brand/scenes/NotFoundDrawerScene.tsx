@@ -26,7 +26,7 @@ export function NotFoundDrawerScene() {
         <rect x="288" y="84" width="22" height="18" rx="1.5" fill="var(--livery-body)" stroke="var(--livery-step)" strokeWidth=".8" />
         <text x="299" y="96" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--sidebar)">0998</text>
         <rect x="313" y="84" width="22" height="18" rx="1.5" fill="var(--highlight)" stroke="var(--highlight)" strokeWidth="1.4" strokeDasharray="3 2" fillOpacity="0.18" className="scene-slow" />
-        <text x="324" y="79" textAnchor="middle" fontSize="7.5" fontWeight="800" fill="var(--highlight)">0999</text>
+        <text x="324" y="79" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--highlight)">0999</text>
         <rect x="338" y="84" width="22" height="18" rx="1.5" fill="var(--scene-screen)" stroke="var(--livery-step)" strokeWidth=".8" />
         <text x="349" y="96" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="var(--sidebar)">1001</text>
         <rect x="363" y="84" width="22" height="18" rx="1.5" fill="var(--livery-body)" stroke="var(--livery-step)" strokeWidth=".8" />
@@ -43,7 +43,7 @@ export function NotFoundDrawerScene() {
       <rect x="398" y="60" width="74" height="2" fill="none" />
       <rect x="130" y="40" width="70" height="90" rx="2" fill="var(--scene-wall-light)" />
       <rect x="136" y="46" width="58" height="12" fill="var(--highlight)" />
-      <text x="165" y="55.5" textAnchor="middle" fontSize="8" fontWeight="800" letterSpacing="1" fill="var(--sidebar)">JOBS</text>
+      <text x="165" y="55.5" textAnchor="middle" fontSize="8" fontWeight="700" letterSpacing="1" fill="var(--sidebar)">JOBS</text>
       <rect x="140" y="64" width="22" height="26" fill="var(--livery-body)" />
       <rect x="168" y="64" width="22" height="26" fill="var(--scene-glow)" />
       <rect x="140" y="96" width="22" height="26" fill="var(--scene-screen)" />

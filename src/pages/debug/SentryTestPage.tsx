@@ -39,7 +39,7 @@ export default function SentryTestPage() {
           {crash && <Crash />}
         </div>
       ) : (
-        <Skeleton className="mx-auto mt-16 h-40 max-w-md rounded-2xl" />
+        <Skeleton className="mx-auto mt-16 h-40 max-w-md rounded-xl" />
       )}
     </LauncherShell>
   );

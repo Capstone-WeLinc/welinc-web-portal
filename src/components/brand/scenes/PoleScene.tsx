@@ -32,7 +32,7 @@ export function PoleScene() {
         <polygon points="177,0 240,0 162,183 100,183" />
         <polygon points="265,0 328,0 268,140 328,140 328,183 187,183" />
       </g>
-      <text x="662" y="55" fontSize="16" fontWeight="800" fontStyle="italic" fill="var(--scene-lamp-off)" className="scene-sign">WeLinc Logistics</text>
+      <text x="662" y="55" fontSize="16" fontWeight="700" fontStyle="italic" fill="var(--scene-lamp-off)" className="scene-sign">WeLinc Logistics</text>
       <rect x="640" y="64" width="4" height="8" fill="var(--scene-lamp-off)" />
       <rect x="796" y="64" width="4" height="8" fill="var(--scene-lamp-off)" />
       <rect x="340" y="104" width="160" height="96" fill="var(--scene-shadow)" />

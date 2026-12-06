@@ -184,7 +184,7 @@ export default function Launcher({ answer, params, banner, arrive = false, onLau
             <h2 id="launcher-systems" className="text-group font-bold text-foreground">
               Your systems
             </h2>
-            <span className="font-mono text-caption font-semibold text-muted-foreground">{systems.length}</span>
+            <span className="tabular-nums text-caption font-semibold text-muted-foreground">{systems.length}</span>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-6">
             {labelled && (

@@ -36,7 +36,7 @@ export function SceneBand({ lockup, scene, eyebrow, title, line, children, actio
           {eyebrow && (
             <p className="text-small font-bold tracking-wider text-muted-foreground uppercase">{eyebrow}</p>
           )}
-          <h1 className="mt-2.5 text-display font-extrabold tracking-tight text-foreground">{title}</h1>
+          <h1 className="mt-2.5 text-display font-bold tracking-tight text-foreground">{title}</h1>
           {line && <p className="mt-3 max-w-115 text-group font-normal text-muted-strong">{line}</p>}
         </div>
         {children}

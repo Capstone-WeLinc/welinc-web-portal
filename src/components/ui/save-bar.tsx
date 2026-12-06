@@ -182,7 +182,7 @@ function ChangeList({
     <>
       <div className="flex items-baseline justify-between gap-3 border-b border-divider px-4 py-3">
         <h2 className="truncate text-body font-semibold">Changes to {name}</h2>
-        <span className="shrink-0 font-mono text-caption text-muted-foreground">
+        <span className="shrink-0 tabular-nums text-caption text-muted-foreground">
           +{added} −{removed}
         </span>
       </div>

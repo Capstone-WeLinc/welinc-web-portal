@@ -138,7 +138,7 @@ function TabCount({ on, children }: { on: boolean; children: ReactNode }) {
   return (
     <span
       className={cn(
-        'rounded-full px-1.75 py-0.5 font-mono text-caption',
+        'rounded-full px-1.75 py-0.5 tabular-nums text-caption',
         on ? 'bg-primary text-primary-foreground' : 'bg-track text-muted-strong',
       )}
     >
@@ -181,18 +181,18 @@ function RoleHeader({
       </div>
       <dl className={cn('grid grid-cols-2 border-t border-divider', data.supportsCustomRoles && 'sm:grid-cols-3')}>
         <Fact label="People">
-          <span className="font-mono text-heading">{role.peopleCount}</span>
+          <span className="tabular-nums text-heading">{role.peopleCount}</span>
         </Fact>
         {data.supportsCustomRoles && (
           <Fact label="Permissions">
-            <span className="font-mono text-heading">{allowed}</span>{' '}
+            <span className="tabular-nums text-heading">{allowed}</span>{' '}
             <span className="text-small font-normal text-muted-foreground">of {total}</span>
           </Fact>
         )}
         <Fact label="Last changed" wide={data.supportsCustomRoles}>
           {role.lastChanged ? (
             <span className="flex flex-col gap-px pt-0.75">
-              <span className="font-mono text-body font-medium">{formatDate(role.lastChanged.at)}</span>
+              <span className="tabular-nums text-body font-medium">{formatDate(role.lastChanged.at)}</span>
               <span className="text-caption font-normal text-muted-foreground">by {role.lastChanged.byName}</span>
             </span>
           ) : (

@@ -14,7 +14,7 @@ export function LiveryTruck({ blink = false }: { blink?: boolean }) {
       <g transform="translate(6 6) scale(0.0541)">
         <LogoMarkShapes />
       </g>
-      <text x="26" y="15" fontSize="11" fontWeight="800" fontStyle="italic" fill="var(--sidebar)">
+      <text x="26" y="15" fontSize="11" fontWeight="700" fontStyle="italic" fill="var(--sidebar)">
         WeLinc
       </text>
       <path d="M95 10h16l13 13v15H95z" fill="var(--livery-cab)" stroke="var(--livery-cab-edge)" strokeWidth="1" />
@@ -68,7 +68,7 @@ export function LiveryVan() {
       <g transform="translate(6 6) scale(0.0541)">
         <LogoMarkShapes />
       </g>
-      <text x="26" y="15" fontSize="11" fontWeight="800" fontStyle="italic" fill="var(--sidebar)">
+      <text x="26" y="15" fontSize="11" fontWeight="700" fontStyle="italic" fill="var(--sidebar)">
         WeLinc
       </text>
       <path d="M73 10h16l13 13v15H73z" fill="var(--livery-cab)" stroke="var(--livery-cab-edge)" strokeWidth="1" />
@@ -91,7 +91,7 @@ export function LiveryL300() {
       <g transform="translate(8 26) scale(0.0378)">
         <LogoMarkShapes />
       </g>
-      <text x="23" y="32.5" fontSize="8" fontWeight="800" fontStyle="italic" fill="var(--sidebar)">
+      <text x="23" y="32.5" fontSize="8" fontWeight="700" fontStyle="italic" fill="var(--sidebar)">
         WeLinc
       </text>
       <rect x="-2" y="35" width="80" height="4" fill="var(--livery-bumper)" />

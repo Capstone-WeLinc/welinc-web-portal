@@ -11,7 +11,7 @@ export function BrandLockup({ className, tile = false }: { className?: string; t
     <span className={cn('flex items-center', tile ? 'gap-3.5' : 'gap-2.5', className)}>
       {/* On the sign in (`R75Shade4`, AC-13): the navy mark in a gold tile, the wordmark upright at 19px */}
       <LogoMark className={tile ? 'signin-mark-tile h-4.25' : 'h-5 text-highlight'} />
-      <span className={cn('font-extrabold tracking-tight text-white', tile ? 'text-signin-wordmark' : 'text-group italic')}>WeLinc Logistics</span>
+      <span className={cn('font-bold tracking-tight text-white', tile ? 'text-signin-wordmark' : 'text-group italic')}>WeLinc Logistics</span>
     </span>
   );
 }

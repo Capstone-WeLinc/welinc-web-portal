@@ -29,7 +29,7 @@ export function SystemChip({ system, filled = true, className }: { system: Syste
     <span
       data-filled={filled || undefined}
       className={cn(
-        'inline-flex h-5 shrink-0 items-center justify-center rounded-sm px-1.5 font-mono text-caption',
+        'inline-flex h-5 shrink-0 items-center justify-center rounded-sm px-1.5 tabular-nums text-caption',
         filled ? 'border border-transparent bg-info-bg text-primary' : 'border border-border bg-card text-muted-strong',
         className,
       )}
@@ -52,7 +52,7 @@ export function PaneCard({
   className?: string;
 }) {
   return (
-    <section aria-label={title} className={cn('overflow-hidden rounded-2xl bg-card shadow-card', className)}>
+    <section aria-label={title} className={cn('overflow-hidden rounded-xl bg-card shadow-card', className)}>
       <header className="flex min-h-13 items-center justify-between gap-3 border-b border-divider px-5 py-2">
         <h3 className="text-group text-foreground">{title}</h3>
         {action}

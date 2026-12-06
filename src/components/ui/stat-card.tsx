@@ -3,8 +3,8 @@ import { Link } from "react-router-dom"
 import { cn } from "@/lib/utils"
 
 /*
-  Suite spec 0016 AC-14 (design.md, Components: StatCard, board K15): an uppercase caption, a
-  large mono number, a gold "Needs you" tag beside it when the count is hot (never on 0), and one
+  Suite spec 0016 AC-14 (design.md, Components: StatCard, board K15): a sentence case label, a
+  large number (suite spec 0022, text-stat), a gold "Needs you" tag beside it when the count is hot (never on 0), and one
   context line. The whole card is one link to the list behind the number, already filtered. No
   icon. The period comes from the page's filter, never written on the card.
 */
@@ -31,13 +31,13 @@ function StatCard({
       to={href}
       data-slot="stat-card"
       className={cn(
-        "flex min-w-0 flex-col gap-2 rounded-2xl border border-transparent bg-card p-4 text-card-foreground shadow-card transition-shadow duration-(--duration-menu) ease-enter outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none md:p-5",
+        "flex min-w-0 flex-col gap-2 rounded-xl border border-transparent bg-card p-4 text-card-foreground shadow-card transition-shadow duration-(--duration-menu) ease-enter outline-none hover:shadow-pop focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none md:p-5",
         className
       )}
     >
       <span className="text-label text-muted-strong">{caption}</span>
       <span className="flex flex-wrap items-center gap-2.5">
-        <span className="font-mono text-display font-semibold">{value}</span>
+        <span className="text-stat tabular-nums">{value}</span>
         {showHot && (
           <span className="rounded-pill bg-highlight px-2 py-0.5 text-caption font-semibold text-highlight-foreground">
             Needs you

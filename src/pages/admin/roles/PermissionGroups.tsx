@@ -105,7 +105,7 @@ export function PermissionGroups({
       {filtering && groups.length === 0 ? (
         <div
           role="status"
-          className="flex flex-col items-start gap-3 rounded-2xl bg-card p-5 shadow-card"
+          className="flex flex-col items-start gap-3 rounded-xl bg-card p-5 shadow-card"
         >
           <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-strong">
             <SearchX className="size-5" aria-hidden="true" />
@@ -169,7 +169,7 @@ function Group({
   return (
     <section
       aria-label={name}
-      className="overflow-hidden rounded-2xl bg-card shadow-card"
+      className="overflow-hidden rounded-xl bg-card shadow-card"
     >
       <h3>
         <button

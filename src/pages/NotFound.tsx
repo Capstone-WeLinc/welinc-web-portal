@@ -26,7 +26,7 @@ export default function NotFound() {
       </div>
       <main className="flex flex-1 flex-col items-center px-6 pt-14 pb-16 text-center">
         <p className="text-small font-bold tracking-wider text-muted-foreground uppercase">Error 404</p>
-        <h1 className="mt-2.5 text-display font-extrabold tracking-tight text-foreground">Wrong turn</h1>
+        <h1 className="mt-2.5 text-display font-bold tracking-tight text-foreground">Wrong turn</h1>
         <p className="mt-3 max-w-115 text-group font-normal text-muted-strong">
           This page doesn't exist or has moved. Head back and pick another route.
         </p>

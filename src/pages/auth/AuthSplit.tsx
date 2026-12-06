@@ -21,7 +21,7 @@ export const splitInput =
 
 /** The sign in page's one action: gold on the navy glass (`R47Quiet`), 50px, full width. */
 export const splitButton =
-  'h-12.5 w-full rounded-xl bg-highlight text-group font-extrabold text-highlight-foreground hover:bg-commit-hover max-sm:h-12.5';
+  'h-12.5 w-full rounded-xl bg-highlight text-group font-bold text-highlight-foreground hover:bg-commit-hover max-sm:h-12.5';
 
 /** A code box (board `R32Forgot2`): 52 by 58 on wider screens, the active one with a light edge and a soft ring. */
 export const splitCodeSlot =
@@ -92,7 +92,7 @@ export function StepLabel({ step }: { step: number }) {
 export function SplitHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div>
-      <h2 className="text-title font-extrabold tracking-tight text-foreground">{title}</h2>
+      <h2 className="text-title font-bold tracking-tight text-foreground">{title}</h2>
       {children && <p className="mt-2 text-group leading-relaxed font-normal break-words text-muted-strong">{children}</p>}
     </div>
   );

@@ -34,7 +34,7 @@ export function SessionToast() {
 function SessionToastBody({ state }: { state: SigningOut }) {
   const left = useServerTimeLeft(state.cutoff);
   const spoken = useSpokenTimeLeft(left);
-  const time = <span aria-hidden="true" className="font-mono font-medium text-foreground">{countdown(left)}</span>;
+  const time = <span aria-hidden="true" className="tabular-nums font-medium text-foreground">{countdown(left)}</span>;
   const speech = (
     <span role="status" className="sr-only">
       {spoken}

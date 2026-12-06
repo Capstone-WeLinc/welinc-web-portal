@@ -62,7 +62,7 @@ function InputOTPSlot({
       data-active={isActive}
       className={cn(
         // Suite spec 0016 AC-7: each cell follows the input rules (its own box, the 2px navy edge when active)
-        "relative flex size-11 items-center justify-center rounded-lg border border-input bg-card font-mono text-group font-medium transition-colors outline-none aria-invalid:border-error data-[active=true]:border-primary data-[active=true]:inset-ring-1 data-[active=true]:inset-ring-primary md:size-10",
+        "relative flex size-11 items-center justify-center rounded-lg border border-input bg-card tabular-nums text-group font-medium transition-colors outline-none aria-invalid:border-error data-[active=true]:border-primary data-[active=true]:inset-ring-1 data-[active=true]:inset-ring-primary md:size-10",
         className
       )}
       {...props}

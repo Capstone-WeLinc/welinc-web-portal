@@ -20,7 +20,7 @@ export function RoleHistory({ system, role, version }: { system: SystemCode; rol
 
   if (state.kind === 'loading') {
     return (
-      <div aria-busy="true" className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-card">
+      <div aria-busy="true" className="flex flex-col gap-3 rounded-xl bg-card p-5 shadow-card">
         <span className="sr-only">Loading the history</span>
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-10 w-full" />
@@ -38,7 +38,7 @@ export function RoleHistory({ system, role, version }: { system: SystemCode; rol
     <div className="flex flex-col gap-3">
       <ol
         aria-label={`History of ${role.name}`}
-        className="flex flex-col rounded-2xl bg-card px-5 pt-4.5 pb-1 shadow-card"
+        className="flex flex-col rounded-xl bg-card px-5 pt-4.5 pb-1 shadow-card"
       >
         {state.value.items.map((item) => (
           <li key={item.id} className="flex gap-3 pb-4.5">
@@ -54,7 +54,7 @@ export function RoleHistory({ system, role, version }: { system: SystemCode; rol
                   “{item.note}”
                 </p>
               )}
-              <time dateTime={item.at} className="font-mono text-caption text-muted-foreground">
+              <time dateTime={item.at} className="tabular-nums text-caption text-muted-foreground">
                 {formatDateTime(item.at)}
               </time>
             </div>

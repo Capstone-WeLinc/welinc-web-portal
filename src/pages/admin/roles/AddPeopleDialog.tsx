@@ -248,7 +248,7 @@ function Candidate({
       <span className="flex shrink-0 items-center gap-1.5 text-small text-muted-foreground max-sm:basis-full max-sm:pl-7.5">
         {temporary ? (
           <>
-            Until <span className="font-mono">{formatDate(current.temporaryUntil!)}</span> · temporary, can't be moved
+            Until <span className="tabular-nums">{formatDate(current.temporaryUntil!)}</span> · temporary, can't be moved
           </>
         ) : checked ? (
           <>

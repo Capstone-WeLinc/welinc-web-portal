@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
  */
 export function DataTable({ columns, children }: { columns: Column[]; children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-transparent bg-card shadow-card">
+    <div className="overflow-hidden rounded-xl border border-transparent bg-card shadow-card">
       <table className="w-full text-body max-md:block">
         <thead className="bg-muted max-md:sr-only">
           <tr>
