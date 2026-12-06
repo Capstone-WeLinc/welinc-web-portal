@@ -1,3 +1,4 @@
+import { formatTime } from "@/lib/format"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { ChevronUp, Minus, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -102,7 +103,7 @@ function SaveBar({
   const added = rows.filter((row) => row.kind === "added").length
   const removed = rows.length - added
   const count = `${rows.length} unsaved ${rows.length === 1 ? "change" : "changes"}${countDetail ?? ""}`
-  const sub = keptAt ? `Kept from ${new Date(keptAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : subline
+  const sub = keptAt ? `Kept from ${formatTime(new Date(keptAt).toISOString())}` : subline
 
   return (
     // A zero height sticky strip: the bar hangs above it, so the page never jumps when it shows.
