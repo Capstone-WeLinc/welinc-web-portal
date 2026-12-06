@@ -86,7 +86,7 @@ export function ActivityList({
   return (
     <div className="flex flex-col gap-3">
       {/* On the feed the list is its own surface; on a person's page it sits inside their card */}
-      <div className={cn(showPerson && 'overflow-hidden rounded-2xl border border-transparent bg-card shadow-card')}>
+      <div className={cn(showPerson && 'overflow-hidden rounded-xl border border-transparent bg-card shadow-card')}>
         {days.map(({ day, events }) => (
           <section key={day} aria-labelledby={`activity-day-${day}`}>
             <h3
@@ -96,7 +96,7 @@ export function ActivityList({
                 !showPerson && 'rounded-md',
               )}
             >
-              <span className="tracking-wide uppercase">{dayWord(day)}</span>
+              <span>{dayWord(day)}</span>
               {dayWord(day) !== day && <span className="tabular-nums">{day}</span>}
             </h3>
             <ul className="divide-y divide-border">
@@ -137,7 +137,7 @@ export function ActivityList({
                           </>
                         )}
                         {showSystem && event.system && (
-                          <span className="mr-1.5 inline-flex h-5 items-center rounded-sm bg-info-bg px-1.5 align-text-bottom font-mono text-caption text-primary">
+                          <span className="mr-1.5 inline-flex h-5 items-center rounded-sm bg-info-bg px-1.5 align-text-bottom tabular-nums text-caption text-primary">
                             {event.system}
                           </span>
                         )}

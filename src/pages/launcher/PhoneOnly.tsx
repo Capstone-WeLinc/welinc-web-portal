@@ -27,7 +27,7 @@ function RolePills({ roles }: { roles: { code: string; name: string }[] }) {
 function PhoneCard({ system }: { system: MobileSystem }) {
   const Icon = SYSTEM_ICONS[system.system] ?? Smartphone;
   return (
-    <div className="flex h-full items-start gap-4 rounded-2xl border border-transparent bg-card shadow-card p-4 sm:p-5">
+    <div className="flex h-full items-start gap-4 rounded-xl border border-transparent bg-card shadow-card p-4 sm:p-5">
       <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-strong">
         <Icon className="size-5" aria-hidden="true" />
       </div>

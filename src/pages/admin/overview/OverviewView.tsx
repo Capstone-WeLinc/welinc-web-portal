@@ -46,7 +46,7 @@ export function OverviewView() {
 const RECENT_SHOWN = 8;
 
 /** Columns inside one bordered container; the 1px gaps over the border color draw the dividers. */
-const DIVIDED_GRID = 'grid gap-px overflow-hidden rounded-2xl border border-transparent bg-border shadow-card';
+const DIVIDED_GRID = 'grid gap-px overflow-hidden rounded-xl border border-transparent bg-border shadow-card';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = `overview-${title.toLowerCase().replaceAll(' ', '-')}`;

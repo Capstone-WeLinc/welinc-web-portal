@@ -1,3 +1,4 @@
+import { formatTime } from '@/lib/format';
 import { useEffect, useRef, useState } from 'react';
 import { Toast } from '@/components/ui/toast';
 import { dismissSessionToast, showSessionToast } from '@/lib/notify';
@@ -34,7 +35,7 @@ export function SessionToast() {
 function SessionToastBody({ state }: { state: SigningOut }) {
   const left = useServerTimeLeft(state.cutoff);
   const spoken = useSpokenTimeLeft(left);
-  const time = <span aria-hidden="true" className="font-mono font-medium text-foreground">{countdown(left)}</span>;
+  const time = <span aria-hidden="true" className="tabular-nums font-medium text-foreground">{countdown(left)}</span>;
   const speech = (
     <span role="status" className="sr-only">
       {spoken}
@@ -76,9 +77,9 @@ function SessionToastBody({ state }: { state: SigningOut }) {
   );
 }
 
-/** "2:30 PM": the cutoff (on welinc-auth's clock) as this browser's local time, time only. */
+/** "14:30": the cutoff (on welinc-auth's clock) in Asia/Manila, time only (suite spec 0022). */
 function endsAt(cutoff: number): string {
-  return new Date(cutoff - clockGap()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return formatTime(new Date(cutoff - clockGap()).toISOString());
 }
 
 /** Milliseconds left to a cutoff on the server's clock, updated once a second. */

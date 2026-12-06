@@ -318,7 +318,7 @@ function GroupSection({
         )}
       >
         {label}
-        <span className="font-mono tabular-nums">{count}</span>
+        <span className="tabular-nums">{count}</span>
       </h2>
       <ul>
         {items.map((person) => (

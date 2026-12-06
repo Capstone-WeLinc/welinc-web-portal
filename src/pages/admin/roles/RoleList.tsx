@@ -254,7 +254,7 @@ function RoleRow({
       </span>
       {drafts > 0 && (
         <span
-          className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-highlight px-1.5 font-mono text-caption font-semibold text-highlight-foreground"
+          className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-highlight px-1.5 tabular-nums text-caption font-semibold text-highlight-foreground"
           role="img"
           aria-label={drafts === 1 ? '1 unsaved change' : `${drafts} unsaved changes`}
           title={drafts === 1 ? '1 unsaved change' : `${drafts} unsaved changes`}

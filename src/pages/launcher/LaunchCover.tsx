@@ -128,7 +128,7 @@ export function LaunchCover({ system, scene }: { system: LauncherSystem; scene: 
     >
       <p className="text-small font-semibold tracking-widest text-highlight uppercase">{copy.eyebrow}</p>
       <div className="text-center">
-        <p className="text-5xl font-extrabold tracking-tight">{system.system}</p>
+        <p className="text-5xl font-bold tracking-tight">{system.system}</p>
         <p className="mt-1.5 text-body text-white/70">{system.name}</p>
       </div>
       {scene === 2 && <DockScene />}

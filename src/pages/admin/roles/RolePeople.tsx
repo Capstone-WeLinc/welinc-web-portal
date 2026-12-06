@@ -51,7 +51,7 @@ export function RolePeople({
         <>
           <ul
             aria-label={`People with ${role.name}`}
-            className="divide-y divide-divider overflow-hidden rounded-2xl border border-transparent bg-card shadow-card"
+            className="divide-y divide-divider overflow-hidden rounded-xl border border-transparent bg-card shadow-card"
           >
             {state.value.items.map((person) => (
               <li key={person.id}>
@@ -92,7 +92,7 @@ function HolderRow({ person, data, role }: { person: ManagedPerson; data: RolesD
       <span className="flex shrink-0 flex-col items-end gap-1 text-caption font-normal text-muted-strong">
         {held?.createdAt && (
           <span>
-            Since <span className="font-mono">{formatDate(held.createdAt)}</span>
+            Since <span className="tabular-nums">{formatDate(held.createdAt)}</span>
           </span>
         )}
         {held?.temporaryUntil && <TemporaryTag until={held.temporaryUntil} />}
@@ -103,7 +103,7 @@ function HolderRow({ person, data, role }: { person: ManagedPerson; data: RolesD
 
 function PeopleSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-col gap-3 rounded-2xl bg-card p-5 shadow-card">
+    <div aria-busy="true" className="flex flex-col gap-3 rounded-xl bg-card p-5 shadow-card">
       <span className="sr-only">Loading people</span>
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex items-center gap-3">

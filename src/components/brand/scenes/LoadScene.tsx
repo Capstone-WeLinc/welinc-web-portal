@@ -29,7 +29,7 @@ export function LoadScene() {
             <polygon points="177,0 240,0 162,183 100,183" />
             <polygon points="265,0 328,0 268,140 328,140 328,183 187,183" />
           </g>
-          <text x="26" y="15" fontSize="11" fontWeight="800" fontStyle="italic" fill="var(--sidebar)">WeLinc</text>
+          <text x="26" y="15" fontSize="11" fontWeight="700" fontStyle="italic" fill="var(--sidebar)">WeLinc</text>
           <path d="M95 10h16l13 13v15H95z" fill="var(--livery-cab)" stroke="var(--livery-cab-edge)" strokeWidth="1" />
           <path d="M99 14h10l8 8h-18z" fill="var(--livery-glass)" />
           <rect x="95" y="30" width="29" height="3" fill="var(--livery-cab-edge)" />

@@ -12,7 +12,7 @@ export function NotFoundBayScene() {
       <rect x="153.6" y="48" width="412.8" height="132" fill="var(--scene-wall-light)" />
       <rect x="261.5" y="56" width="68" height="5" rx="2.5" fill="var(--scene-pane-lit)" className="scene-flicker" />
       <rect x="390.5" y="56" width="68" height="5" rx="2.5" fill="var(--scene-pane-lit)" className="scene-flicker-hard" />
-      <text x="550.4" y="42" textAnchor="end" fontSize="10" fontWeight="800" letterSpacing="1.5" fill="var(--white)" fillOpacity="0.55">BAY 3</text>
+      <text x="550.4" y="42" textAnchor="end" fontSize="10" fontWeight="700" letterSpacing="1.5" fill="var(--white)" fillOpacity="0.55">BAY 3</text>
       <polygon points="270,61 321,61 350,180 241,180" fill="var(--scene-pane-lit)" fillOpacity="0.11" className="scene-flicker" />
       <polygon points="399,61 450,61 480,180 369,180" fill="var(--scene-pane-lit)" fillOpacity="0.11" className="scene-flicker-hard" />
       <rect x="262.8" y="76" width="10" height="104" fill="var(--livery-edge)" />
@@ -33,7 +33,7 @@ export function NotFoundBayScene() {
       <rect x="201.6" y="86" width="10" height="14" rx="1.5" fill="var(--highlight)" stroke="var(--highlight)" strokeWidth="1.3" strokeDasharray="2.5 2" fillOpacity="0.15" className="scene-slow" />
       <circle cx="220.6" cy="83" r="1.6" fill="var(--livery-step)" />
       <rect x="215.6" y="86" width="10" height="14" rx="1.5" fill="var(--scene-post)" />
-      <text x="206.6" y="111" textAnchor="middle" fontSize="6.5" fontWeight="800" fill="var(--scene-clock-hand)">RT-0999</text>
+      <text x="206.6" y="111" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="var(--scene-clock-hand)">RT-0999</text>
       <rect x="129.6" y="22" width="460.8" height="158" fill="var(--scene-deep)" className="scene-dim" />
       <rect x="0" y="180" width="720" height="40" fill="var(--scene-road)" />
       <line x1="0" y1="182" x2="720" y2="182" stroke="var(--white)" strokeWidth="2" strokeOpacity="0.22" />

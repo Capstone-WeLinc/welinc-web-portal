@@ -80,7 +80,7 @@ export function PeopleFilter({
           {appliedCount > 0 && (
             <span
               aria-hidden="true"
-              className="flex size-5 items-center justify-center rounded-full bg-primary font-mono text-caption text-primary-foreground tabular-nums"
+              className="flex size-5 items-center justify-center rounded-full bg-primary tabular-nums text-caption text-primary-foreground"
             >
               {appliedCount}
             </span>
@@ -90,7 +90,7 @@ export function PeopleFilter({
       <PopoverContent
         align="end"
         aria-label="Filters"
-        className="flex max-h-(--radix-popover-content-available-height) w-84 max-w-(--radix-popover-content-available-width) flex-col overflow-hidden rounded-2xl p-0"
+        className="flex max-h-(--radix-popover-content-available-height) w-84 max-w-(--radix-popover-content-available-width) flex-col overflow-hidden rounded-xl p-0"
       >
         <div className="flex items-center px-4.5 pt-4 pb-1.5">
           <h2 className="flex-1 text-group text-foreground">Filters</h2>
@@ -106,7 +106,7 @@ export function PeopleFilter({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <fieldset className="flex flex-col gap-2.5 px-4.5 pt-2 pb-3.5">
-            <legend className="mb-2.5 text-caption font-semibold tracking-wide text-muted-foreground uppercase">Status</legend>
+            <legend className="mb-2.5 text-caption font-semibold text-muted-foreground">Status</legend>
             <div className="flex flex-wrap gap-1.5">
               {STATUS_CHIPS.map(({ value, label }) => {
                 const on = draft.status.includes(value);
@@ -132,7 +132,7 @@ export function PeopleFilter({
           </fieldset>
           <div className="h-px bg-divider" />
           <fieldset className="flex flex-col gap-1 px-2.5 pt-3.5 pb-2.5">
-            <legend className="mb-1.5 px-2 text-caption font-semibold tracking-wide text-muted-foreground uppercase">
+            <legend className="mb-1.5 px-2 text-caption font-semibold text-muted-foreground">
               System and role
             </legend>
             {systems.map((system) => (
@@ -297,7 +297,7 @@ function TickBox({ state, small = false }: { state: RowState; small?: boolean })
 
 /** A facet count, or a dash while it loads or after it failed. */
 function Count({ value }: { value: number | null }) {
-  return <span className="font-mono text-caption font-normal text-muted-foreground tabular-nums">{value ?? '–'}</span>;
+  return <span className="tabular-nums text-caption font-normal text-muted-foreground">{value ?? '–'}</span>;
 }
 
 /**

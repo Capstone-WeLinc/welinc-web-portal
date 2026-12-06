@@ -1,3 +1,4 @@
+import { formatTime } from './format';
 import { API_BASE_URL } from './api';
 
 /**
@@ -280,7 +281,7 @@ export function lockedMessage(lockedUntil?: unknown): string {
   const until = typeof lockedUntil === 'string' ? new Date(lockedUntil) : null;
   const when =
     until && !Number.isNaN(until.getTime())
-      ? `at ${until.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+      ? `at ${formatTime(until.toISOString())}`
       : 'in a few minutes';
   return `Too many wrong passwords. Try again ${when}, or reset your password.`;
 }

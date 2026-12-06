@@ -35,7 +35,7 @@ function Meter({
           style={{ width: `${share * 100}%` }}
         />
       </div>
-      <span aria-hidden="true" className="shrink-0 font-mono text-caption text-muted-strong">
+      <span aria-hidden="true" className="shrink-0 tabular-nums text-caption text-muted-strong">
         {value}/{max}
       </span>
     </div>

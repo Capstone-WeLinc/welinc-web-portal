@@ -265,7 +265,7 @@ function AdminLoading() {
               <Skeleton key={i} className="h-11 w-36 md:w-full" />
             ))}
           </div>
-          <Skeleton className="h-64 flex-1 rounded-2xl" />
+          <Skeleton className="h-64 flex-1 rounded-xl" />
         </div>
       </div>
     </LauncherShell>

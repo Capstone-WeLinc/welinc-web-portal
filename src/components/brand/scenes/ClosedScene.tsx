@@ -38,7 +38,7 @@ export function ClosedScene() {
         <line x1="312.0" y1="46" x2="312.0" y2="74" stroke="var(--livery-hub)" strokeWidth="1.5" />
         <line x1="408.0" y1="46" x2="408.0" y2="74" stroke="var(--livery-hub)" strokeWidth="1.5" />
         <rect x="294.0" y="74" width="132" height="42" rx="5" fill="var(--white)" />
-        <text x="360.0" y="93" textAnchor="middle" fontSize="13" fontWeight="800" letterSpacing="1.5" fill="var(--sidebar)">CLOSED</text>
+        <text x="360.0" y="93" textAnchor="middle" fontSize="13" fontWeight="700" letterSpacing="1.5" fill="var(--sidebar)">CLOSED</text>
         <text x="360.0" y="107" textAnchor="middle" fontSize="9" fontWeight="700" letterSpacing="1" fill="var(--scene-slate-mid)">FOR NOW</text>
       </g>
       <rect x="0" y="180" width="720" height="40" fill="var(--scene-road)" />
