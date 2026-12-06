@@ -1,3 +1,4 @@
+import { formatTime } from "@/lib/format";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { api } from "@/lib/api";
@@ -72,7 +73,7 @@ describe("the idle warning", () => {
 describe("the 12 hour end", () => {
   it("names the time it ends and has no action", async () => {
     await showToast(NOW + 110_000);
-    const local = new Date(NOW + 110_000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const local = formatTime(new Date(NOW + 110_000).toISOString());
     expect(screen.getByText(`Your session ends at ${local}`)).toBeInTheDocument();
     expect(screen.getByText(/This is the 12 hour limit/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Stay signed in" })).not.toBeInTheDocument();
