@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -321,7 +321,7 @@ describe('sorting (AC-4)', () => {
   it('shows the account date when sorted by newest, and leaves Name out of the address', async () => {
     serve({ active: [person('b1', 'Bong Rivera')] }, { attention: 0, active: 1, inactive: 0 });
     renderPane(me(), '/admin/people?sort=newest');
-    expect(await screen.findByText('Added 2026-11-14')).toBeInTheDocument();
+    expect(await screen.findByText('Added Nov 14')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Sort:/ }));
     await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Name, A to Z' }));
     expect(screen.getByTestId('where')).not.toHaveTextContent('sort=');
@@ -387,4 +387,13 @@ describe('search, no match and empty (AC-3, AC-5)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add user' }));
     expect(onAdd).toHaveBeenCalledWith('VRMS');
   });
+});
+
+// Dates drop the year in the current Manila year (suite spec 0023), so the clock is pinned to Dec 2026.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T04:00:00Z'));
+});
+afterAll(() => {
+  vi.useRealTimers();
 });
