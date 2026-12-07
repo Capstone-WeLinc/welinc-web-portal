@@ -35,8 +35,8 @@
   --card-edge: #e7eaf0;
   --pill-neutral-bg: #f1f3f6;
   --priority-high-bg: #faefc8;
-  --muted-foreground: #5b6779;
-  --muted-strong: #475569;
+  --muted-foreground: #475569;
+  --muted-strong: #334155;
   --border: #e2e8f0;
   --input: #64748b;
   --ring: #1a1f6e;
@@ -58,7 +58,7 @@
   --sidebar: #0f1445;
   --sidebar-foreground: #ffffff;
   --sidebar-idle: rgba(255, 255, 255, 0.72);
-  --sidebar-label: rgba(255, 255, 255, 0.55);
+  --sidebar-label: #c3c8ea;
   --sidebar-hover: rgba(255, 255, 255, 0.08);
   --sidebar-current: rgba(255, 255, 255, 0.13);
   --sidebar-line: rgba(255, 255, 255, 0.08);
@@ -146,7 +146,7 @@
   --text-headline--line-height: 1;
   --text-headline--font-weight: 600;
   --text-headline--letter-spacing: -0.025em;
-  --text-caption: 0.75rem;
+  --text-caption: 0.8125rem;
   --text-caption--line-height: 1.4;
   --text-caption--font-weight: 500;
   --text-base-input: 1rem;
@@ -345,7 +345,7 @@
 
 /* Table headers, form labels, KPI captions, sidebar section labels (design.md, Typography) */
 @utility text-label {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1.4;
   font-weight: 500;
   color: var(--muted-foreground);
