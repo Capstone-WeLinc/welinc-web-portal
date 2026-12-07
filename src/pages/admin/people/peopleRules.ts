@@ -201,7 +201,7 @@ export function subLine(
   return personSystems(person).length > 0 ? 'No role in your systems' : 'No access to any system';
 }
 
-/** "Until 2026-11-24 18:00" for a temporary row (AC-10, AC-12). */
+/** "Until Nov 24 18:00" for a temporary row (AC-10, AC-12). */
 export function untilLabel(iso: string): string {
   return `Until ${formatDateTime(iso)}`;
 }

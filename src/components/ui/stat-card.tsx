@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 
 /*
   Suite spec 0016 AC-14 (design.md, Components: StatCard, board K15): a sentence case label, a
-  large number (suite spec 0022, text-stat), a gold "Needs you" tag beside it when the count is hot (never on 0), and one
+  large number (suite spec 0022, text-stat), a red "Needs you" tag beside it when the count is hot (never on 0), and one
   context line. The whole card is one link to the list behind the number, already filtered. No
   icon. The period comes from the page's filter, never written on the card.
 */
@@ -39,7 +39,7 @@ function StatCard({
       <span className="flex flex-wrap items-center gap-2.5">
         <span className="text-stat tabular-nums">{value}</span>
         {showHot && (
-          <span className="rounded-pill bg-highlight px-2 py-0.5 text-caption font-semibold text-highlight-foreground">
+          <span className="rounded-pill bg-destructive px-2 py-0.5 text-caption font-semibold text-destructive-foreground">
             Needs you
           </span>
         )}

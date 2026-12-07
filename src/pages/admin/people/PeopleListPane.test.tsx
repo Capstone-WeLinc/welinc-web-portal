@@ -321,7 +321,7 @@ describe('sorting (AC-4)', () => {
   it('shows the account date when sorted by newest, and leaves Name out of the address', async () => {
     serve({ active: [person('b1', 'Bong Rivera')] }, { attention: 0, active: 1, inactive: 0 });
     renderPane(me(), '/admin/people?sort=newest');
-    expect(await screen.findByText('Added 2026-11-14')).toBeInTheDocument();
+    expect(await screen.findByText('Added Nov 14')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Sort:/ }));
     await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Name, A to Z' }));
     expect(screen.getByTestId('where')).not.toHaveTextContent('sort=');

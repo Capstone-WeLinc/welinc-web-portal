@@ -209,7 +209,7 @@ describe('the status pill (AC-7)', () => {
 
   it('puts the restore date in the Deleted pill, read in Manila time', () => {
     const pill = personPill({ ...base, deletedAt: '2026-11-23T10:00:00.000Z', restorableUntil: '2026-12-23T17:30:00.000Z' });
-    expect(pill).toEqual({ label: 'Deleted, restorable until 2026-12-24', tone: 'error' });
+    expect(pill).toEqual({ label: 'Deleted, restorable until Dec 24', tone: 'error' });
   });
 });
 
@@ -277,7 +277,7 @@ describe('temporary access', () => {
   });
 
   it('writes the end in Manila time', () => {
-    expect(untilLabel('2026-11-23T17:32:00.000Z')).toBe('Until 2026-11-24 01:32');
+    expect(untilLabel('2026-11-23T17:32:00.000Z')).toBe('Until Nov 24 01:32');
   });
 });
 
@@ -346,7 +346,7 @@ describe('relative times', () => {
   });
 
   it('switches to the date after a week', () => {
-    expect(relativeTime(ago(7 * day), now)).toBe('on 2026-11-16');
+    expect(relativeTime(ago(7 * day), now)).toBe('on Nov 16');
   });
 });
 
@@ -382,7 +382,7 @@ describe('a row\'s sub line (AC-4)', () => {
   });
 
   it('shows the date the account was made when sorted by newest', () => {
-    expect(subLine(person(), { ...ctx, sort: 'newest' })).toBe('Added 2026-11-14');
+    expect(subLine(person(), { ...ctx, sort: 'newest' })).toBe('Added Nov 14');
   });
 
   it('says so when the person has no role in the viewer\'s systems', () => {
@@ -430,7 +430,7 @@ describe('the Sign in card (AC-11)', () => {
     expect(rows).toEqual([
       { label: 'Password', value: 'Not set yet', tone: 'note' },
       { label: 'Email', value: 'Not verified', tone: 'note' },
-      { label: 'Setup code', value: 'Ends 2026-11-26 18:32', tone: 'note' },
+      { label: 'Setup code', value: 'Ends Nov 26 18:32', tone: 'note' },
     ]);
   });
 
