@@ -10,7 +10,7 @@ import { LauncherError, LauncherLoading } from './launcher/LauncherStates';
 import {
   isSuiteAdmin,
   mobileSystemsOf,
-  noticeFor,
+  launcherNoticeFor,
   resumeAddress,
   screenForAnswer,
   screenForSso,
@@ -195,7 +195,7 @@ function screenFor(screen: Screen, appLogin: boolean, params: URLSearchParams, o
           answer={screen.answer}
           arrive={screen.arrive === true}
           params={params}
-          banner={params.has('error') ? noticeFor(params) : null}
+          banner={launcherNoticeFor(params)}
         />
       );
     case 'phone-only':

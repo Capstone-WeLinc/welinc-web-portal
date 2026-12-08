@@ -6,6 +6,7 @@ import {
   loginFailure,
   currentSystem,
   isEmailStep,
+  launcherNoticeFor,
   loginRequest,
   noticeFor,
   resumeAddress,
@@ -46,6 +47,18 @@ describe('portal session helpers', () => {
     expect(noticeFor(params('reason=maxage'))?.message).not.toContain('30 minutes');
     expect(noticeFor(params('error=SOMETHING_ELSE'))).toBeNull();
     expect(noticeFor(params(''))).toBeNull();
+  });
+
+  it('never tells a signed in person on the launcher to sign in again', () => {
+    expect(launcherNoticeFor(params(''))).toBeNull();
+    expect(launcherNoticeFor(params('reason=logout'))).toBeNull();
+    expect(launcherNoticeFor(params('error=LOGIN_REQUEST_EXPIRED'))).toBeNull();
+    for (const code of ['LOGIN_STATE_INVALID', 'LOGIN_FAILED']) {
+      const message = launcherNoticeFor(params(`error=${code}`))?.message;
+      expect(message).toBeTruthy();
+      expect(message).not.toContain('Sign in again');
+    }
+    expect(launcherNoticeFor(params('error=NO_SYSTEM_ACCESS&system=VRMS'))?.message).toContain('VRMS');
   });
 
   it('keeps only a well formed login request id', () => {

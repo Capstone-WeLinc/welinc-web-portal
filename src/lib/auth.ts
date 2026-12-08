@@ -97,6 +97,23 @@ export function noticeFor(params: URLSearchParams): Notice | null {
   }
 }
 
+/**
+ * The same codes above the launcher's tiles, where the person is already signed in, so "Sign in
+ * again" would be wrong. An expired login request needs no message: the tiles are right there.
+ */
+export function launcherNoticeFor(params: URLSearchParams): Notice | null {
+  switch (params.get('error')) {
+    case null:
+    case 'LOGIN_REQUEST_EXPIRED':
+      return null;
+    case 'LOGIN_STATE_INVALID':
+    case 'LOGIN_FAILED':
+      return { tone: 'error', message: "We couldn't open that system just now. Open it again below." };
+    default:
+      return noticeFor(params);
+  }
+}
+
 /** A login request id from `/auth/authorize`: 43 base64url characters. */
 export function loginRequest(params: URLSearchParams): string | null {
   const id = params.get('request');
