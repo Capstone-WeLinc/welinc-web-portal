@@ -228,7 +228,7 @@ describe("Portal", () => {
   it("never forwards while an error is in the address: one system shows its card and the banner", async () => {
     get.mockResolvedValue({ data: ONE });
     renderPortal("/?error=LOGIN_FAILED");
-    expect(await alertWith("couldn't sign you in")).toBeTruthy();
+    expect(await alertWith("couldn't open that system")).toBeTruthy();
     expect(screen.getByRole("link").getAttribute("href")).toBe(
       "http://localhost:8001",
     );
