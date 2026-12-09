@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
 vi.mock('@/lib/api', () => ({ API_BASE_URL: 'http://localhost:3000', api: {} }));
 vi.mock('@/lib/adminApi', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/adminApi')>()), ...api }));
 
-// covers: suite spec 0018, child 0002 AC-20 (New role: Start from, copied note, power warning),
+// covers: suite spec 0018, child 0002 AC-20 (New role: Start from, copied note), suite spec 0024 AC-9 (Admin only not copied),
 // AC-21 (Duplicate), AC-22 (name rules and server refusals), AC-24 (Rename, Edit description),
 // AC-25 (Delete: blocked, up to ten holders, the server's count, grace line)
 
@@ -38,7 +38,7 @@ const data: RolesData = {
   canEdit: true,
   version: 3,
   roles: [
-    role('ADMIN', 'Admin', { isSystemAdmin: true }),
+    role('ADMIN', 'Admin', { isSystemAdmin: true, adminOnlyHeld: 5 }),
     role('MECHANIC', 'Mechanic'),
     role('C_TIRE', 'Tire', { builtIn: false, description: 'Wheels', copiedFrom: { code: 'MECHANIC', name: 'Mechanic' } }),
   ],
@@ -145,15 +145,12 @@ describe('New role and Duplicate', () => {
     expect(await screen.findByText("Unsaved changes on Mechanic aren't copied.")).toBeInTheDocument();
   });
 
-  it('warns about team and settings power from the source, and follows the name typed', async () => {
+  it('says how many Admin only permissions the source holds and so are not copied', async () => {
     const user = userEvent.setup();
     renderForm({ kind: 'new', from: 'ADMIN' });
-    await user.type(await screen.findByLabelText('Name'), 'Foreman');
-    expect(
-      screen.getByText('Foreman will be able to manage the team and change settings in VRMS.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("5 Admin only permissions won't be copied.")).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Start from'), 'MECHANIC');
-    expect(screen.queryByText(/will be able to manage the team/)).toBeNull();
+    expect(screen.queryByText(/won't be copied/)).toBeNull();
   });
 });
 

@@ -1,5 +1,5 @@
 import type { AdminMe, SystemCode } from '@/lib/admin';
-import type { ManagedPerson, PermissionMatrix, RoleHistoryItem, RoleSummary, RolesData } from '@/lib/adminApi';
+import type { BlockReason, ManagedPerson, PermissionMatrix, RoleHistoryItem, RoleSummary, RolesData } from '@/lib/adminApi';
 import type { DraftChange } from '@/lib/drafts/drafts';
 import { cellId, shownValue, type MatrixDraft } from '../permissions/matrixDraft';
 
@@ -119,6 +119,30 @@ export function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
+// ---- ceilings (suite spec 0024) ----------------------------------------------------------------
+
+/** AC-8: the role can't be changed at all. */
+export function allLocked(data: RolesData, role: string): boolean {
+  return data.blocked?.[role] === 'ALL_LOCKED';
+}
+
+/** AC-7: why this cell has no switch, or null. Read from the answer, never worked out here. */
+export function blockReason(data: RolesData, role: string, key: string): BlockReason | null {
+  const entry = data.blocked?.[role];
+  if (entry === 'ALL_LOCKED') return 'LOCKED';
+  const reason = entry?.[key];
+  if (reason) return reason;
+  const permission = data.groups.flatMap((g) => g.permissions).find((p) => p.key === key);
+  return permission?.lockedRoles.includes(role) ? 'LOCKED' : null;
+}
+
+/** AC-8: the words a blocked cell shows in place of its switch. */
+export function blockedWords(reason: BlockReason, on: boolean): string {
+  if (reason === 'LOCKED') return on ? 'Always on' : 'Always off';
+  if (on) return 'On, will be turned off';
+  return reason === 'ADMIN_ONLY' ? 'Admin only' : 'Not part of this role';
+}
+
 // ---- saving (child 0001, AC-7 to AC-12) -------------------------------------------------------
 
 /** What a read of the role data did to the draft. */
@@ -126,14 +150,14 @@ export type DraftCheck = {
   kept: MatrixDraft;
   /** Entries on a role that is no longer live, by role code. */
   deleted: Record<string, number>;
-  /** Entries on a cell that is locked now (`role|key`). */
+  /** Entries on a cell that is blocked now (`role|key`). */
   locked: string[];
 };
 
 /**
  * AC-11: run on every read (load, after a save, after a conflict). Keeps the entries whose saved
  * value still differs from the draft (their `from` still matches the server), drops entries on a
- * role that isn't live, on a key that is gone, and on a cell that is locked now.
+ * role that isn't live, on a key that is gone, and on a cell that is blocked now.
  */
 export function checkDraft(data: RolesData, draft: MatrixDraft): DraftCheck {
   const live = new Set(data.roles.map((r) => r.code));
@@ -147,7 +171,7 @@ export function checkDraft(data: RolesData, draft: MatrixDraft): DraftCheck {
     }
     const permission = permissions.get(key);
     if (!permission) continue;
-    if (permission.lockedRoles.includes(role)) {
+    if (blockReason(data, role, key)) {
       out.locked.push(id);
       continue;
     }
@@ -182,7 +206,7 @@ export function storedCurrent(data: RolesData, id: string, change: DraftChange<b
 }
 
 /**
- * AC-10: Reset to defaults on a built in role. Every unlocked cell is set to its catalog default
+ * AC-10: Reset to defaults on a built in role. Every cell that isn't blocked is set to its catalog default
  * (`defaultRoles`): a saved value that differs becomes a draft entry, a draft entry away from the
  * default goes. `changed` is false when the role already shows its defaults.
  */
@@ -194,7 +218,7 @@ export function resetToDefaults(
   const next = { ...draft };
   let changed = false;
   for (const p of data.groups.flatMap((g) => g.permissions)) {
-    if (p.lockedRoles.includes(role)) continue;
+    if (blockReason(data, role, p.key)) continue;
     const id = cellId(role, p.key);
     const saved = data.cells[role]?.includes(p.key) ?? false;
     const target = p.defaultRoles.includes(role);
@@ -237,15 +261,6 @@ export function reachLine(role: RoleSummary, names: string[], system: SystemCode
   const subject = who ?? (role.peopleCount === 1 ? '1 person' : `${role.peopleCount} people`);
   const verb = role.peopleCount === 1 ? 'gets' : 'get';
   return `${subject} ${verb} this the next time they open ${system}`;
-}
-
-/** Keys that let a role manage the team or change settings (umbrella security model). */
-export const POWER_KEYS = ['team.manage', 'settings.manage'] as const;
-
-/** AC-9: a custom role that would hold `team.manage` or `settings.manage` after the save. */
-export function holdsPowerAfter(data: RolesData, draft: MatrixDraft, role: RoleSummary): boolean {
-  if (role.builtIn) return false;
-  return POWER_KEYS.some((key) => draft[cellId(role.code, key)] ?? data.cells[role.code]?.includes(key) ?? false);
 }
 
 const changeWords = (n: number) => (n === 1 ? '1 change' : `${n} changes`);
@@ -404,11 +419,6 @@ export function duplicateName(role: string): string {
   return `Copy of ${role}`.slice(0, ROLE_NAME_MAX).trim();
 }
 
-/** AC-20: the source's saved cells hold a key that manages the team or settings. */
-export function sourceHoldsPower(data: RolesData, from: string): boolean {
-  return POWER_KEYS.some((key) => data.cells[from]?.includes(key) ?? false);
-}
-
 /** AC-20: the source has unsaved changes in the draft, which aren't copied. */
 export function sourceHasDraft(draft: MatrixDraft, from: string): boolean {
   return draftCount(draft, from) > 0;
@@ -439,7 +449,7 @@ export function withCreatedRole(data: RolesData, created: { role: RoleSummary; c
 
 /** AC-24: the page's data with a renamed or described role (a rename can move it in the list). */
 export function withUpdatedRole(data: RolesData, role: RoleSummary): RolesData {
-  return { ...data, roles: ordered(data.roles.map((r) => (r.code === role.code ? role : r))) };
+  return { ...data, roles: ordered(data.roles.map((r) => (r.code === role.code ? { ...r, ...role } : r))) };
 }
 
 /** AC-20 to AC-25: the custom role toasts and dialog lines. */
@@ -452,7 +462,8 @@ export const customRoleCopy = {
   limit: (system: SystemCode) =>
     `${system} has ${CUSTOM_ROLE_LIMIT} custom roles, the most it can have. Delete one to make another.`,
   draftNotCopied: (source: string) => `Unsaved changes on ${source} aren't copied.`,
-  power: (name: string, system: SystemCode) => `${name} will be able to manage the team and change settings in ${system}.`,
+  adminOnlyDropped: (n: number) =>
+    n === 1 ? "1 Admin only permission won't be copied." : `${n} Admin only permissions won't be copied.`,
   stillHeld: (n: number, role: string) => (n === 1 ? `1 person still has ${role}` : `${n} people still have ${role}`),
   /** AC-25: the Delete dialog's line when people waiting for deletion still hold the role. */
   graceHolders: (k: number) =>

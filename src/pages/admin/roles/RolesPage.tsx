@@ -26,6 +26,7 @@ import { RoleDetail, RoleSkeleton, type RoleHeaderActions, type RoleTab } from '
 import { RoleList } from './RoleList';
 import { RoleReviewDialog, type SaveConflict } from './RoleReviewDialog';
 import {
+  allLocked,
   atCustomRoleLimit,
   barSubline,
   checkDraft,
@@ -162,7 +163,7 @@ function SystemRoles({
   };
 
   /** AC-11: read the role data again after a save or a refused save, then check the draft. */
-  const reread = async (cause: 'saved' | SaveConflict, count = 0) => {
+  const reread = async (cause: 'saved' | 'ABOVE_ROLE_LEVEL' | SaveConflict, count = 0) => {
     const before = data;
     let next: RolesData;
     try {
@@ -187,7 +188,7 @@ function SystemRoles({
     setDraft(check.kept);
     const nameOf = (code: string) => before?.roles.find((r) => r.code === code)?.name ?? code;
     if (cause === 'MATRIX_STALE') notify(rolesCopy.stale(system), 'warning');
-    if (cause === 'LOCKED_CELL') {
+    if (cause === 'LOCKED_CELL' || cause === 'ABOVE_ROLE_LEVEL') {
       const labels = check.locked.map((id) => {
         const [role, key] = id.split('|');
         const label = next.groups.flatMap((g) => g.permissions).find((p) => p.key === key)?.label ?? key;
@@ -207,7 +208,7 @@ function SystemRoles({
    * AC-20, AC-23: take the new role, its cells and the new version from the create answer (so a
    * later save isn't refused as stale), flash its row and open it on Permissions.
    */
-  const afterCreate = (created: CreatedRole, source: string) => {
+  const afterCreate = async (created: CreatedRole, source: string) => {
     setForming(null);
     refreshSystemsCatalog();
     replace((current) => withCreatedRole(current, created));
@@ -215,6 +216,14 @@ function SystemRoles({
     setTab('permissions');
     navigate(rolesHref(system, created.role.code), { replace: true });
     notifySuccess(customRoleCopy.created(created.role.name, source));
+    // Suite spec 0024: the create answer has no `blocked` for the new role, so read the roles again
+    try {
+      const next = await fetchRoles(system);
+      replace(() => next);
+      setDraft((d) => checkDraft(next, d).kept);
+    } catch {
+      setAttempt((n) => n + 1);
+    }
   };
 
   /** AC-24: the answer is the role as the list shows it. */
@@ -277,7 +286,7 @@ function SystemRoles({
   const actions: RoleHeaderActions | undefined =
     data && role && manages
       ? {
-          reset: role.builtIn
+          reset: role.builtIn && !allLocked(data, role.code)
             ? {
                 disabled: !resetToDefaults(data, draft, role.code).changed,
                 onReset: () => setDraft((d) => resetToDefaults(data, d, role.code).draft),
@@ -295,6 +304,9 @@ function SystemRoles({
         }
       : undefined;
 
+  /** New role, started from the open role. */
+  const newFrom = (from: string) => setForming({ kind: 'new', from });
+
   return (
     <div className="md:flex md:h-below-bar">
       <div className={cn('bg-card max-md:min-h-below-bar md:z-1 md:w-75 md:shrink-0 md:border-r md:border-border md:shadow-pane', roleCode && 'max-md:hidden')}>
@@ -309,7 +321,7 @@ function SystemRoles({
           onDownload={data?.supportsCustomRoles ? () => downloadRolesCsv(data) : undefined}
           newRole={
             data && manages
-              ? { atLimit, onOpen: () => setForming({ kind: 'new', from: role?.code ?? data.roles[0]?.code ?? '' }) }
+              ? { atLimit, onOpen: () => newFrom(role?.code ?? data.roles[0]?.code ?? '') }
               : undefined
           }
           landed={landed}
@@ -341,6 +353,7 @@ function SystemRoles({
               role={role}
               draft={draft}
               onToggle={(key) => flip(role.code, key)}
+              onMakeCustom={manages && !atLimit ? () => newFrom(role.code) : undefined}
               actions={actions}
               tab={tab}
               onTab={setTab}
@@ -379,7 +392,7 @@ function SystemRoles({
         />
       )}
       {data && manages && (
-        <RoleFormDialog start={forming} data={data} draft={draft} onClose={() => setForming(null)} onCreated={afterCreate} />
+        <RoleFormDialog start={forming} data={data} draft={draft} onClose={() => setForming(null)} onCreated={(created, source) => void afterCreate(created, source)} />
       )}
       {data && role && manages && !role.builtIn && (
         <>
@@ -407,7 +420,6 @@ function SystemRoles({
         <RoleReviewDialog
           open={reviewing}
           data={data}
-          draft={draft}
           changes={changes}
           holders={holders}
           onClose={() => setReviewing(false)}
@@ -418,6 +430,10 @@ function SystemRoles({
           onConflict={(code) => {
             setReviewing(false);
             void reread(code);
+          }}
+          onAboveLevel={() => {
+            setReviewing(false);
+            void reread('ABOVE_ROLE_LEVEL');
           }}
         />
       )}

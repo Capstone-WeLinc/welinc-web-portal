@@ -3,22 +3,27 @@ import { ChevronRight, Lock, Search, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Meter } from "@/components/ui/meter";
 import { Switch } from "@/components/ui/switch";
-import type { PermissionMatrix, RolesData } from "@/lib/adminApi";
+import type { BlockReason, PermissionMatrix, RolesData } from "@/lib/adminApi";
 import { cn } from "@/lib/utils";
 import {
   cellId,
   shownValue,
   type MatrixDraft,
 } from "../permissions/matrixDraft";
-import { filterGroups, groupSummary } from "./rolesRules";
+import {
+  blockedWords,
+  blockReason,
+  filterGroups,
+  groupSummary,
+} from "./rolesRules";
 
 const FILTER_DELAY_MS = 300;
 
 /**
  * Suite spec 0018, child 0001 AC-4 and AC-6: one role's permissions in catalog groups that fold.
  * The first group is open the first time a role opens (the parent remounts this per role). Each
- * row has its description under the label and a switch labelled by the label; a locked cell says
- * "Always on" or "Always off"; a changed row is marked "Not saved". A viewer who can't edit reads
+ * row has its description under the label and a switch labelled by the label; a blocked cell says
+ * why in words instead (suite spec 0024, AC-8); a changed row is marked "Not saved". A viewer who can't edit reads
  * "On" or "Off" instead of switches. "Find a permission" (AC-5) keeps only matching rows and opens
  * their groups while it holds text; the folds underneath stay as they were, so clearing it brings
  * them back. The text lives here only, never in the address or the draft.
@@ -29,12 +34,15 @@ export function PermissionGroups({
   role,
   draft,
   onToggle,
+  onMakeCustom,
 }: {
   data: RolesData;
   matrix: PermissionMatrix;
   role: string;
   draft: MatrixDraft;
   onToggle: (key: string) => void;
+  /** Opens New role from this role; set only when the viewer can make one now. */
+  onMakeCustom?: () => void;
 }) {
   const [open, setOpen] = useState<Set<string>>(
     () => new Set(data.groups.slice(0, 1).map((g) => g.name)),
@@ -131,6 +139,8 @@ export function PermissionGroups({
               matrix={matrix}
               role={role}
               draft={draft}
+              reasonFor={(key) => blockReason(data, role, key)}
+              onMakeCustom={onMakeCustom}
               open={filtering || open.has(group.name)}
               onFlip={() => (filtering ? undefined : flip(group.name))}
               onToggle={onToggle}
@@ -152,6 +162,8 @@ function Group({
   open,
   onFlip,
   onToggle,
+  reasonFor,
+  onMakeCustom,
 }: {
   name: string;
   permissions: RolesData["groups"][number]["permissions"];
@@ -163,6 +175,8 @@ function Group({
   open: boolean;
   onFlip: () => void;
   onToggle: (key: string) => void;
+  reasonFor: (key: string) => BlockReason | null;
+  onMakeCustom?: () => void;
 }) {
   const bodyId = useId();
   const summary = groupSummary(matrix, draft, role, all);
@@ -217,7 +231,8 @@ function Group({
                 key={p.key}
                 label={p.label}
                 description={p.description}
-                locked={p.lockedRoles.includes(role)}
+                blocked={reasonFor(p.key)}
+                onMakeCustom={onMakeCustom}
                 value={shownValue(matrix, draft, role, p.key)}
                 changed={draft[cellId(role, p.key)] !== undefined}
                 editable={matrix.canEdit}
@@ -234,19 +249,21 @@ function Group({
 function Row({
   label,
   description,
-  locked,
+  blocked,
   value,
   changed,
   editable,
   onToggle,
+  onMakeCustom,
 }: {
   label: string;
   description: string;
-  locked: boolean;
+  blocked: BlockReason | null;
   value: boolean;
   changed: boolean;
   editable: boolean;
   onToggle: () => void;
+  onMakeCustom?: () => void;
 }) {
   const labelId = useId();
   return (
@@ -274,11 +291,22 @@ function Row({
           {description}
         </p>
       </div>
-      {locked ? (
-        <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-caption font-normal text-muted-strong">
-          <Lock className="size-3" aria-hidden="true" />
-          {value ? "Always on" : "Always off"}
-        </span>
+      {blocked ? (
+        <div className="flex shrink-0 flex-col items-end gap-1 max-sm:max-w-36 max-sm:text-right">
+          <span className="flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-caption font-normal text-muted-strong">
+            <Lock className="size-3 shrink-0" aria-hidden="true" />
+            {blockedWords(blocked, value)}
+          </span>
+          {blocked === "NOT_IN_ROLE" && !value && onMakeCustom && (
+            <Button
+              variant="link"
+              className="h-auto px-0 py-0.5 text-right text-caption whitespace-normal max-sm:min-h-11"
+              onClick={onMakeCustom}
+            >
+              Make a custom role for this
+            </Button>
+          )}
+        </div>
       ) : editable ? (
         <Switch
           aria-labelledby={labelId}

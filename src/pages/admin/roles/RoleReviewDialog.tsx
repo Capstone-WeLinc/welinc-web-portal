@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ChevronRight, Plus, TriangleAlert } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { InitialsTile } from '@/components/ui/initials-tile';
@@ -8,8 +8,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { errorCode } from '@/lib/admin';
 import { errorMessage, saveMatrix, type MatrixCellChange, type RolesData } from '@/lib/adminApi';
 import { cn } from '@/lib/utils';
-import { NOTE_MAX, NOTE_MIN, takesAway, type MatrixDraft } from '../permissions/matrixDraft';
-import { holderNames, holdsPowerAfter } from './rolesRules';
+import { NOTE_MAX, NOTE_MIN, takesAway } from '../permissions/matrixDraft';
+import { holderNames } from './rolesRules';
 
 /** A save welinc-auth refused for a reason the page handles by reading the data again (AC-11). */
 export type SaveConflict = 'MATRIX_STALE' | 'LOCKED_CELL' | 'UNKNOWN_ROLE';
@@ -25,27 +25,29 @@ const CONFLICTS: readonly string[] = ['MATRIX_STALE', 'LOCKED_CELL', 'UNKNOWN_RO
 export function RoleReviewDialog({
   open,
   data,
-  draft,
   changes,
   holders,
   onClose,
   onSaved,
   onConflict,
+  onAboveLevel,
 }: {
   open: boolean;
   data: RolesData;
-  draft: MatrixDraft;
   changes: MatrixCellChange[];
   /** Up to three holder names per role code, when they were read. */
   holders: Record<string, string[]>;
   onClose: () => void;
   onSaved: (count: number) => void;
   onConflict: (code: SaveConflict) => void;
+  /** Suite spec 0024: a save was refused as above a role's level, so the data is out of date. */
+  onAboveLevel: () => void;
 }) {
   const [note, setNote] = useState('');
   const [noteOpen, setNoteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [aboveLevel, setAboveLevel] = useState(false);
   // A fresh form each time the dialog opens, reset during render (no effect)
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -54,8 +56,11 @@ export function RoleReviewDialog({
       setNote('');
       setNoteOpen(false);
       setFailure(null);
+      setAboveLevel(false);
     }
   }
+
+  const close = () => (aboveLevel ? onAboveLevel() : onClose());
 
   const required = takesAway(changes);
   const length = note.trim().length;
@@ -78,14 +83,18 @@ export function RoleReviewDialog({
     } catch (error) {
       const code = errorCode(error);
       if (code && CONFLICTS.includes(code)) onConflict(code as SaveConflict);
-      else setFailure(errorMessage(error, "We couldn't save the changes. Check your connection and try again."));
+      else {
+        // Suite spec 0024, AC-8: the message stays here; the page reads again when this closes
+        if (code === 'ABOVE_ROLE_LEVEL') setAboveLevel(true);
+        setFailure(errorMessage(error, "We couldn't save the changes. Check your connection and try again."));
+      }
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !busy && onClose()}>
+    <Dialog open={open} onOpenChange={(next) => !next && !busy && close()}>
       <DialogContent className="gap-0 p-0 sm:max-w-120">
         <div className="flex flex-col gap-2.5 px-6 pt-6 pb-3.5">
           <DialogTitle className="pr-8">{count === 1 ? 'Save 1 change?' : `Save ${count} changes?`}</DialogTitle>
@@ -98,10 +107,8 @@ export function RoleReviewDialog({
             <RoleBlock
               key={role.code}
               name={role.name}
-              system={data.system}
               names={holders[role.code] ?? []}
               peopleCount={role.peopleCount}
-              warn={holdsPowerAfter(data, draft, role)}
               groups={groupsOf(data, changes.filter((c) => c.role === role.code))}
             />
           ))}
@@ -156,7 +163,7 @@ export function RoleReviewDialog({
             </p>
           )}
           <div className="flex flex-col-reverse gap-2.5 px-6 pt-3.5 pb-5 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+            <Button type="button" variant="outline" disabled={busy} onClick={close}>
               Keep editing
             </Button>
             <Button type="submit" disabled={!noteOk} loading={busy}>
@@ -185,17 +192,13 @@ function groupsOf(data: RolesData, changes: MatrixCellChange[]): ChangeGroup[] {
 
 function RoleBlock({
   name,
-  system,
   names,
   peopleCount,
-  warn,
   groups,
 }: {
   name: string;
-  system: string;
   names: string[];
   peopleCount: number;
-  warn: boolean;
   groups: ChangeGroup[];
 }) {
   const who =
@@ -216,12 +219,6 @@ function RoleBlock({
           <strong className="font-semibold">{name}</strong> · {who}
         </span>
       </div>
-      {warn && (
-        <p className="mx-6 mt-2 flex items-start gap-2 text-small text-warning">
-          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {name} can manage the team and change settings in {system}.
-        </p>
-      )}
       <div className="mt-3 border-y border-divider">
         {groups.map((g) => (
           <GroupFold key={g.name} group={g} />

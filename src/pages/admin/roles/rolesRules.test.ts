@@ -9,7 +9,10 @@ import {
   deletedCount,
   draftFromStored,
   holderNames,
-  holdsPowerAfter,
+  allLocked,
+  blockedWords,
+  blockReason,
+  withUpdatedRole,
   reachLine,
   resetToDefaults,
   rolesCopy,
@@ -29,8 +32,8 @@ import {
 } from './rolesRules';
 
 // covers: suite spec 0018, child 0001 AC-1 (systems and order), AC-2 (words, search), AC-3
-// (counts, help line), AC-4 (group summary and preview), AC-7 (draft bubble, sub line), AC-8 (faces line), AC-9 (power
-// warning), AC-10 (Reset to defaults), AC-11 (draft checked on every read), AC-12 (stored draft)
+// (counts, help line), AC-4 (group summary and preview), AC-7 (draft bubble, sub line), AC-8 (faces line),
+// AC-10 (Reset to defaults), AC-11 (draft checked on every read), AC-12 (stored draft)
 
 const me = (over: Partial<AdminMe> = {}): AdminMe => ({
   user: { id: 'me', name: 'Leonora Castillo', email: 'suite.admin@welinc.com', picture: null },
@@ -257,15 +260,6 @@ describe('save bar and review words (AC-7 to AC-9, AC-11, AC-12)', () => {
     expect(reachLine(role('P', 'Parts clerk'), [], 'VRMS')).toBe('No one holds Parts clerk yet');
   });
 
-  it('warns only for a custom role that would manage the team or settings', () => {
-    const powered: RolesData = { ...data, cells: { ...data.cells, C_LEAD: ['ticket.view'] } };
-    const lead = role('C_LEAD', 'Night shift lead', { builtIn: false });
-    expect(holdsPowerAfter(powered, {}, lead)).toBe(false);
-    expect(holdsPowerAfter(powered, { 'C_LEAD|team.manage': true }, lead)).toBe(true);
-    expect(holdsPowerAfter({ ...powered, cells: { C_LEAD: ['settings.manage'] } }, { 'C_LEAD|settings.manage': false }, lead)).toBe(false);
-    expect(holdsPowerAfter(powered, { 'ADMIN|team.manage': true }, role('ADMIN', 'Admin'))).toBe(false);
-  });
-
   it('uses the spec’s toast words', () => {
     expect(rolesCopy.saved(1, 'VRMS')).toBe('Saved 1 change to VRMS roles.');
     expect(rolesCopy.saved(3, 'VRMS')).toBe('Saved 3 changes to VRMS roles.');
@@ -284,5 +278,40 @@ describe('customRoleCopy.graceHolders (AC-25)', () => {
     expect(customRoleCopy.graceHolders(3)).toBe(
       '3 people waiting for deletion keep it until their deletion completes; if one is restored, they come back without it.',
     );
+  });
+});
+
+describe('ceilings (suite spec 0024)', () => {
+  const [first] = data.groups.flatMap((g) => g.permissions);
+  const code = data.roles[0].code;
+  const blocked: RolesData = { ...data, blocked: { [code]: { [first.key]: 'ADMIN_ONLY' } } };
+
+  it('reads why a cell is blocked from the answer', () => {
+    expect(blockReason(blocked, code, first.key)).toBe('ADMIN_ONLY');
+    expect(blockReason({ ...data, blocked: { [code]: 'ALL_LOCKED' } }, code, first.key)).toBe('LOCKED');
+    expect(allLocked({ ...data, blocked: { [code]: 'ALL_LOCKED' } }, code)).toBe(true);
+    expect(allLocked(blocked, code)).toBe(false);
+  });
+
+  it('words a blocked cell by its reason and value', () => {
+    expect(blockedWords('LOCKED', true)).toBe('Always on');
+    expect(blockedWords('LOCKED', false)).toBe('Always off');
+    expect(blockedWords('ADMIN_ONLY', false)).toBe('Admin only');
+    expect(blockedWords('NOT_IN_ROLE', false)).toBe('Not part of this role');
+    expect(blockedWords('ADMIN_ONLY', true)).toBe('On, will be turned off');
+    expect(blockedWords('NOT_IN_ROLE', true)).toBe('On, will be turned off');
+  });
+
+  it('drops a draft entry on a blocked cell and leaves it out of Reset to defaults', () => {
+    const to = !(data.cells[code]?.includes(first.key) ?? false);
+    const id = `${code}|${first.key}`;
+    expect(checkDraft(blocked, { [id]: to })).toMatchObject({ kept: {}, locked: [id] });
+    expect(resetToDefaults(blocked, {}, code).draft).not.toHaveProperty([id]);
+  });
+
+  it('keeps the ceiling fields when a rename answers without them', () => {
+    const held: RolesData = { ...data, roles: [{ ...data.roles[0], ceiling: 'level', adminOnlyHeld: 2 }] };
+    const renamed = withUpdatedRole(held, { ...data.roles[0], name: 'Renamed' });
+    expect(renamed.roles[0]).toMatchObject({ name: 'Renamed', ceiling: 'level', adminOnlyHeld: 2 });
   });
 });

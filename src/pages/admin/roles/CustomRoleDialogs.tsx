@@ -40,7 +40,6 @@ import {
   ROLE_NAME_MAX,
   roleNameProblem,
   sourceHasDraft,
-  sourceHoldsPower,
 } from './rolesRules';
 
 /** The holders listed in the Delete dialog (umbrella Value sourcing: `limit=10`). */
@@ -117,7 +116,6 @@ function RoleFormBody({
   const ids = { name: useId(), description: useId(), from: useId() };
   const source = data.roles.find((r) => r.code === from);
   const sourceName = source?.name ?? from;
-  const shownName = name.trim() || 'This role';
   const title = start.kind === 'duplicate' ? `Duplicate ${sourceName}` : 'New role';
 
   const submit = async () => {
@@ -239,11 +237,8 @@ function RoleFormBody({
             {customRoleCopy.draftNotCopied(sourceName)}
           </p>
         )}
-        {sourceHoldsPower(data, from) && (
-          <p className="flex items-start gap-2 text-small text-warning">
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {customRoleCopy.power(shownName, data.system)}
-          </p>
+        {(source?.adminOnlyHeld ?? 0) > 0 && (
+          <p className="text-small text-muted-strong">{customRoleCopy.adminOnlyDropped(source?.adminOnlyHeld ?? 0)}</p>
         )}
         {error && (
           <p role="alert" className="rounded-lg bg-error-bg px-3 py-2 text-small text-error">
