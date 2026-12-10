@@ -22,7 +22,7 @@ vi.mock('@/lib/notify', () => notify);
 // covers: suite spec 0018, child 0001 AC-1 (routes, redirects, missing role), AC-2 (list, switch,
 // search, headings), AC-3 (header), AC-4 (groups fold, switches, locks, Not saved), AC-6 (read only),
 // AC-7 to AC-12 (multi role draft, change list, review RC, conflicts, Reset to defaults, stored drafts),
-// AC-5 (Find a permission), AC-13 (People tab), AC-14 (Add people), AC-15 (History), AC-16 (the menu)
+// suite spec 0024 AC-8 (blocked cells, the Admin page, the 409), AC-5 (Find a permission), AC-13 (People tab), AC-14 (Add people), AC-15 (History), AC-16 (the menu)
 
 const me = (over: Partial<AdminMe> = {}): AdminMe => ({
   user: { id: 'me', name: 'Leonora Castillo', email: 'suite.admin@welinc.com', picture: null },
@@ -398,6 +398,46 @@ describe('saving (AC-7 to AC-11)', () => {
     renderAt('/admin/roles/VRMS/MECHANIC', me({ suiteAdmin: false, adminOf: ['VRMS'] }));
     await screen.findByRole('heading', { level: 2, name: 'Mechanic' });
     expect(screen.queryByRole('button', { name: 'More role actions' })).toBeNull();
+  });
+});
+
+describe('ceilings (suite spec 0024)', () => {
+  it('shows words instead of switches on blocked cells, and starts a custom role from there', async () => {
+    const user = userEvent.setup();
+    api.fetchRoles.mockResolvedValue(vrms({ blocked: { MECHANIC: { 'ticket.costs.view': 'NOT_IN_ROLE' } } }));
+    renderAt('/admin/roles/VRMS/MECHANIC');
+    expect(await screen.findByText('Not part of this role')).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'See costs' })).toBeNull();
+    expect(screen.getByRole('switch', { name: 'See tickets assigned to you' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Make a custom role for this' }));
+    expect(await screen.findByLabelText('Start from')).toHaveValue('MECHANIC');
+  });
+
+  it('gives the Admin page no switches and no Reset, only the one line', async () => {
+    const user = userEvent.setup();
+    api.fetchRoles.mockResolvedValue(vrms({ blocked: { ADMIN: 'ALL_LOCKED' } }));
+    renderAt('/admin/roles/VRMS/ADMIN');
+    expect(await screen.findByText("The Admin role can't be changed. Make a copy to start a custom role.")).toBeInTheDocument();
+    expect(screen.queryAllByRole('switch')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'More role actions' }));
+    expect(screen.queryByRole('menuitem', { name: /Reset to defaults/ })).toBeNull();
+  });
+
+  it('keeps a 409 ABOVE_ROLE_LEVEL message in the review, then drops the blocked change on close', async () => {
+    const user = userEvent.setup();
+    renderAt('/admin/roles/VRMS/MECHANIC');
+    await user.click(await screen.findByRole('switch', { name: 'See costs' }));
+    api.saveMatrix.mockRejectedValue({
+      response: { status: 409, data: { code: 'ABOVE_ROLE_LEVEL', message: "Mechanic can't have See costs." } },
+    });
+    api.fetchRoles.mockResolvedValue(vrms({ blocked: { MECHANIC: { 'ticket.costs.view': 'NOT_IN_ROLE' } } }));
+    await user.click(screen.getByRole('button', { name: 'Review and save' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Save 1 change' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent("Mechanic can't have See costs.");
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+    expect(await screen.findByText('Not part of this role')).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByText(/unsaved/)).toBeNull());
   });
 });
 

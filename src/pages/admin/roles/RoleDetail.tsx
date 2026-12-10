@@ -21,7 +21,7 @@ import type { MatrixDraft } from '../permissions/matrixDraft';
 import { PermissionGroups } from './PermissionGroups';
 import { RoleHistory } from './RoleHistory';
 import { RolePeople } from './RolePeople';
-import { allowedCount, customRoleCopy, permissionTotal, roleHelp, rolesHref } from './rolesRules';
+import { allLocked, allowedCount, customRoleCopy, permissionTotal, roleHelp, rolesHref } from './rolesRules';
 
 /**
  * Child 0002, AC-21, AC-24 to AC-26: what the header offers a suite admin on a system with
@@ -53,6 +53,7 @@ export function RoleDetail({
   role,
   draft,
   onToggle,
+  onMakeCustom,
   actions,
   tab,
   onTab,
@@ -64,6 +65,8 @@ export function RoleDetail({
   role: RoleSummary;
   draft: MatrixDraft;
   onToggle: (key: string) => void;
+  /** Suite spec 0024: opens New role from this role, from a cell it can never hold. */
+  onMakeCustom?: () => void;
   /** Set only for a suite admin on a system with permissions. */
   actions?: RoleHeaderActions;
   tab: RoleTab;
@@ -116,6 +119,7 @@ export function RoleDetail({
                 role={role.code}
                 draft={draft}
                 onToggle={onToggle}
+                onMakeCustom={onMakeCustom}
               />
             </TabsContent>
           )}
@@ -170,7 +174,11 @@ function RoleHeader({
             <RoleChip custom={!role.builtIn}>{role.builtIn ? 'Built in' : 'Custom'}</RoleChip>
           </div>
           {role.description && <p className="text-body break-words text-muted-strong">{role.description}</p>}
-          <p className="text-small text-muted-foreground">{roleHelp(role, data)}</p>
+          <p className="text-small text-muted-foreground">
+            {allLocked(data, role.code)
+              ? "The Admin role can't be changed. Make a copy to start a custom role."
+              : roleHelp(role, data)}
+          </p>
           {actions?.atLimit && (
             <p id="role-limit" className="text-small text-muted-strong">
               {customRoleCopy.limit(data.system)}

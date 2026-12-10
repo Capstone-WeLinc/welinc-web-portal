@@ -604,6 +604,10 @@ export type RoleSummary = {
   peopleCount: number;
   /** People in their deletion grace period who still hold it; they don't block Delete (AC-25). */
   graceCount: number;
+  /** Suite spec 0024: the most it may hold. Absent or null for a system without permissions. */
+  ceiling?: 'locked' | 'level' | 'defaults' | null;
+  /** Suite spec 0024: how many Admin only permissions are on. */
+  adminOnlyHeld?: number;
   /** The newest permission change or role event; `byName` is "System" for the catalog sync. */
   lastChanged: { at: string; byName: string } | null;
 };
@@ -615,7 +619,12 @@ export type RolePermission = {
   lockedRoles: string[];
   /** Built in roles whose catalog default is on (Reset to defaults). */
   defaultRoles: string[];
+  /** Suite spec 0024: only the Admin role may hold it. */
+  adminOnly?: boolean;
 };
+
+/** Suite spec 0024, AC-7: why a role can't change or turn on a cell. */
+export type BlockReason = 'LOCKED' | 'ADMIN_ONLY' | 'NOT_IN_ROLE';
 
 export type RolesData = {
   system: SystemCode;
@@ -631,6 +640,8 @@ export type RolesData = {
   groups: { name: string; permissions: RolePermission[] }[];
   /** Each live role's allowed keys. */
   cells: Record<string, string[]>;
+  /** Suite spec 0024, AC-7: by role code. welinc-auth works it out; the page only reads it. */
+  blocked?: Record<string, 'ALL_LOCKED' | Record<string, BlockReason>>;
 };
 
 export function fetchRoles(system: SystemCode): Promise<RolesData> {
@@ -688,7 +699,13 @@ export function addRoleMembers(
 }
 
 /** Child 0002, AC-20, AC-21: the create answer; the page takes the cells and version from it. */
-export type CreatedRole = { role: RoleSummary; cells: string[]; version: number };
+export type CreatedRole = {
+  role: RoleSummary;
+  cells: string[];
+  version: number;
+  /** Suite spec 0024, AC-5: Admin only keys saved as off on the copy. */
+  dropped?: string[];
+};
 
 /** Child 0002, AC-20 to AC-23: a custom role copied from `from` (a live role's saved cells). */
 export function createRole(
