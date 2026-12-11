@@ -484,14 +484,16 @@ describe('the Access tab rows (AC-12)', () => {
     expect(accessRows(p, vrmsOnly, catalog).map((r) => r.system)).toEqual(['VRMS', 'BMS']);
   });
 
-  it('shows all three systems to a suite admin, read only: no Give access, no Change role', () => {
+  it('shows all three systems to a suite admin: no Give access, no Change role, only Make system admin', () => {
     const rows = accessRows(detail({ roles: [], otherSystems: [] }), suite, catalog);
     expect(rows).toEqual([
       { kind: 'missing', system: 'VRMS', canGive: false },
       { kind: 'missing', system: 'VMMS', canGive: false },
       { kind: 'missing', system: 'BMS', canGive: false },
     ]);
-    expect(held(accessRows(detail(), suite, catalog), 'VRMS')).toMatchObject({ kind: 'held', action: 'none' });
+    expect(held(accessRows(detail(), suite, catalog), 'VRMS')).toMatchObject({ kind: 'held', action: 'appoint', adminRole: 'ADMIN' });
+    const admin = detail({ roles: [{ role: 'ADMIN', system: 'VRMS' }] });
+    expect(held(accessRows(admin, suite, catalog), 'VRMS')).toMatchObject({ kind: 'held', action: 'unappoint' });
   });
 
   it('hides Change role on your own page', () => {

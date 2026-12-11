@@ -312,8 +312,13 @@ export type AccessRow =
       roles: string[];
       roleCodes: string[];
       temporaryUntil: string | null;
-      /** What the row offers: Change role, or nothing (self, a suite admin). */
-      action: 'change' | 'none';
+      /**
+       * What the row offers: Change role (the system's admin), Make or Remove system admin (a
+       * suite admin, who changes only the admin role), or nothing (self, a suite admin's row).
+       */
+      action: 'change' | 'appoint' | 'unappoint' | 'none';
+      /** The system's admin role code, from the catalog (null until it is read). */
+      adminRole: string | null;
     }
   | { kind: 'missing'; system: SystemCode; canGive: boolean }
   | { kind: 'readonly'; system: SystemCode; roles: string[] };
@@ -337,14 +342,19 @@ export function accessRows(
     const roles = roleLabels(person, system, catalog);
     if (!viewerAdmins(me, system)) return { kind: 'readonly', system, roles };
     const temporaryUntil = temporaryUntilIn(person, system);
+    const roleCodes = person.roles.filter((r) => r.system === system).map((r) => r.role);
+    const adminRole = catalog?.find((s) => s.code === system)?.roles.find((r) => r.isSystemAdmin)?.code ?? null;
+    // Who does what: the system's own admin changes roles; a suite admin only appoints or removes
+    // that system's admin
+    const suiteAction = !adminRole ? 'none' : roleCodes.includes(adminRole) ? 'unappoint' : 'appoint';
     return {
       kind: 'held',
       system,
       roles,
-      roleCodes: person.roles.filter((r) => r.system === system).map((r) => r.role),
+      roleCodes,
       temporaryUntil,
-      // Who does what: a suite admin reads roles; the system's own admin changes them
-      action: self || person.suiteAdmin || me.suiteAdmin ? 'none' : 'change',
+      action: self || person.suiteAdmin ? 'none' : me.suiteAdmin ? suiteAction : 'change',
+      adminRole,
     };
   });
 }
