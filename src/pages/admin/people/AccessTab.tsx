@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { RoleChip } from '@/components/ui/role-chip';
 import { Button } from '@/components/ui/button';
@@ -13,7 +12,6 @@ import { accessRows, personSystems, type AccessRow } from './peopleRules';
 import { OpenJobs } from './OpenJobs';
 import { checkOpenWork } from './useOpenWork';
 import { goesAnyway, type OpenWorkCheck } from './openWork';
-import { TemporaryTag } from './TemporaryTag';
 import type { PersonActions } from './personActions';
 
 /**
@@ -61,19 +59,7 @@ export function AccessTab({
               {row.kind === 'readonly' && (
                 <span className="text-caption font-normal text-muted-foreground">Managed by the {row.system} admin</span>
               )}
-              {row.kind === 'held' && row.action === 'temporary' && (
-                <span className="text-caption font-normal text-muted-foreground">
-                  Ends by itself ·{' '}
-                  <Link
-                    to="/admin/temporary-access"
-                    className="text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-                  >
-                    Temporary access
-                  </Link>
-                </span>
-              )}
             </div>
-            {row.kind === 'held' && row.temporaryUntil && <TemporaryTag until={row.temporaryUntil} />}
             {row.kind === 'held' && row.action === 'change' && (
               <Button variant="outline" size="sm" onClick={() => setChanging(row)}>
                 Change role

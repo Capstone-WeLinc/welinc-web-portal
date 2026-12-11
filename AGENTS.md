@@ -58,6 +58,6 @@ Tests sit beside the source as `*.test.ts(x)`.
 
 ## Context files
 
-- [src/pages/admin/AGENTS.md](src/pages/admin/AGENTS.md): the `/admin` section (suite spec 0013): people, permissions, temporary access, suite admins, and the step up and reauth wrappers every admin call uses
+- [src/pages/admin/AGENTS.md](src/pages/admin/AGENTS.md): the `/admin` section (suite spec 0013): people, permissions, suite admins, and the step up and reauth wrappers every admin call uses
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

@@ -21,7 +21,6 @@ import { accessSummary, isPending, orList, personPill, roleLine, signInFacts, ta
 import type { PersonActions } from './personActions';
 import { PersonHeaderActions } from './PersonHeaderActions';
 import { ActivityTab, DevicesTab } from './PersonTabs';
-import { TemporaryTag } from './TemporaryTag';
 
 import type { PersonTab } from './peopleRules';
 
@@ -312,7 +311,6 @@ function AccessCard({
             <li key={row.system} className="flex flex-wrap items-center gap-3.5 border-b border-divider px-5 py-3 last:border-b-0">
               <SystemChip system={row.system} className="w-12" />
               <span className="min-w-0 flex-1 text-body font-semibold text-foreground">{row.roles.join(', ') || 'A role'}</span>
-              {row.temporaryUntil && <TemporaryTag until={row.temporaryUntil} />}
             </li>
           ))}
         </ul>

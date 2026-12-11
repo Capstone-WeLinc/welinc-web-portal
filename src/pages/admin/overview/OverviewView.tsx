@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage, fetchReport, type AdminReport } from '@/lib/adminApi';
 import { formatDate, formatDateTime } from '@/lib/format';
@@ -15,7 +15,7 @@ type Report = AdminReport;
 
 /**
  * Suite spec 0013, AC-19, AC-23: a suite admin's landing page. Who holds admin where and since
- * when, live temporary access, what needs attention, then the latest admin changes.
+ * when, what needs attention, then the latest admin changes.
  */
 export function OverviewView() {
   const [attempt, setAttempt] = useState(0);
@@ -100,22 +100,6 @@ function AdminsPerSystem({ report }: { report: Report }) {
                 </li>
               ))}
             </ul>
-            {system.temporaryGrants.length > 0 && (
-              <ul className="flex flex-col gap-2 border-t border-border pt-3">
-                {system.temporaryGrants.map((grant) => (
-                  <li key={grant.id} className="flex items-start gap-2 text-caption text-foreground">
-                    <Clock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <Link
-                      to="/admin/temporary-access"
-                      className="min-w-0 break-words underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-                    >
-                      {grant.holder.name}, temporary {grant.roleName} until{' '}
-                      <span className="whitespace-nowrap tabular-nums">{formatDateTime(grant.expiresAt)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         ))}
       </div>

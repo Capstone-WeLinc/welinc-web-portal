@@ -6,7 +6,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { errorMessage, listPeople, type ManagedPerson, type RoleSummary, type RolesData } from '@/lib/adminApi';
 import { formatDate } from '@/lib/format';
 import { ViewEmpty, ViewError } from '../AdminStates';
-import { TemporaryTag } from '../people/TemporaryTag';
 import { heldRole } from './rolesRules';
 import { usePaged } from './usePaged';
 
@@ -95,7 +94,6 @@ function HolderRow({ person, data, role }: { person: ManagedPerson; data: RolesD
             Since <span className="tabular-nums">{formatDate(held.createdAt)}</span>
           </span>
         )}
-        {held?.temporaryUntil && <TemporaryTag until={held.temporaryUntil} />}
       </span>
     </Link>
   );

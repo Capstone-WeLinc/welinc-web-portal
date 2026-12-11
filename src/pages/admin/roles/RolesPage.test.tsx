@@ -539,13 +539,13 @@ describe('Find a permission (AC-5)', () => {
 });
 
 describe('People and History tabs (AC-13, AC-15)', () => {
-  it('lists the holders with Since and Until, each opening the person', async () => {
+  it('lists the holders with Since, each opening the person', async () => {
     const user = userEvent.setup();
     api.listPeople.mockResolvedValue({
       items: [
         holder('ramon', 'Ramon Dela Cruz', [{ system: 'VRMS', role: 'MECHANIC', createdAt: '2026-03-02T00:00:00.000Z' }]),
         holder('alfredo', 'Alfredo Santos', [
-          { system: 'VRMS', role: 'MECHANIC', createdAt: '2026-04-02T00:00:00.000Z', temporaryUntil: '2026-12-01T00:00:00.000Z' },
+          { system: 'VRMS', role: 'MECHANIC', createdAt: '2026-04-02T00:00:00.000Z' },
         ]),
       ],
       next: null,
@@ -555,7 +555,7 @@ describe('People and History tabs (AC-13, AC-15)', () => {
     const list = await screen.findByRole('list', { name: 'People with Mechanic' });
     expect(within(list).getByRole('link', { name: /Ramon Dela Cruz/ })).toHaveAttribute('href', '/admin/people/ramon');
     expect(within(list).getAllByText(/Since/)).toHaveLength(2);
-    expect(within(list).getByText(/Until/)).toBeInTheDocument();
+    expect(within(list).queryByText(/Until/)).not.toBeInTheDocument();
     expect(api.listPeople).toHaveBeenCalledWith(expect.objectContaining({ system: 'VRMS', role: 'MECHANIC', sort: 'name', limit: 25 }));
   });
 

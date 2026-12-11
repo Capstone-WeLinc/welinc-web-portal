@@ -20,8 +20,6 @@ import { RolesPage } from './roles/RolesPage';
 import { PeoplePage } from './people/PeoplePage';
 import { OverviewView } from './overview/OverviewView';
 import { SuiteAdminsView } from './suite/SuiteAdminsView';
-import { TemporaryAccessBanner, TemporaryAccessChip } from './temporary/TemporaryAccessBanner';
-import { TemporaryAccessView } from './temporary/TemporaryAccessView';
 
 type Load = { kind: 'loading' } | { kind: 'signed-out' } | { kind: 'error' } | { kind: 'ready'; me: AdminMe };
 
@@ -74,7 +72,7 @@ export default function AdminPage() {
     setAttempt((n) => n + 1);
   }, []);
 
-  // After a change to the caller's own standing (temporary access): no loading screen
+  // After a change to the caller's own standing: no loading screen
   const refresh = useCallback(() => {
     fetchAdminMe()
       .then((me) => setLoad({ kind: 'ready', me }))
@@ -131,14 +129,13 @@ function AdminConsole({ me, onChanged }: { me: AdminMe; onChanged: () => void })
     const system = new URLSearchParams(search).get('system');
     return <Navigate to={system ? `/admin/roles/${system.toUpperCase()}` : '/admin/roles'} replace />;
   }
+  // Temporary access is gone: an old link to it lands on your first view instead of Wrong turn
+  if (view === 'temporary-access') return <Navigate to={viewHref(landingView(me), search)} replace />;
   // Suite spec 0019, AC-26: an address that is no view at all is Wrong turn; a view you can't
   // open (a suite only one) and `/admin` itself still land on your first view
   if (view !== undefined && !ADMIN_VIEWS.some((v) => v.path === view)) return <NotFound />;
   if (!current) return <Navigate to={viewHref(landingView(me), search)} replace />;
 
-  const grants = me.temporaryGrants?.length ? me.temporaryGrants : undefined;
-  // The full band, with Open and End now, where temporary access is the subject; a pill elsewhere
-  const fullBand = current.path === 'overview' || current.path === 'temporary-access';
   // Lists sit on the canvas in their own table cards. People and Roles are a list beside one
   // item, edge to edge (suite spec 0017, AC-1; suite spec 0018, AC-1).
   const flush = current.path === 'people' || current.path === 'roles';
@@ -148,8 +145,6 @@ function AdminConsole({ me, onChanged }: { me: AdminMe; onChanged: () => void })
       me={me}
       views={views}
       current={current.path}
-      banner={grants && fullBand ? <TemporaryAccessBanner grants={grants} /> : undefined}
-      status={grants && !fullBand ? <TemporaryAccessChip grants={grants} /> : undefined}
       flush={flush}
     >
       <section
@@ -177,8 +172,6 @@ function AdminViewBody({
       return <OverviewView />;
     case 'suite-admins':
       return <SuiteAdminsView me={me} />;
-    case 'temporary-access':
-      return <TemporaryAccessView me={me} onChanged={onChanged} />;
     case 'people':
       return <PeoplePage me={me} onMeChanged={onChanged} />;
     case 'activity':

@@ -163,7 +163,7 @@ export async function withReauth<T>(call: (reauthToken?: string) => Promise<T>):
   }
 }
 
-export type ReauthPurpose = 'ADMIN_ACTION' | 'TEMPORARY_ACCESS';
+export type ReauthPurpose = 'ADMIN_ACTION';
 
 export async function verifyPassword(password: string, purpose: ReauthPurpose = 'ADMIN_ACTION'): Promise<string> {
   const { data } = await api.post<{ reauthToken: string }>('/auth/admin/verify-password', {
@@ -392,7 +392,7 @@ export function systemActivity(system: Scope, cursor?: string): Promise<EventPag
 }
 
 
-// ---- suite admins, temporary access and the report (AC-1, AC-2, AC-9 to AC-11, AC-19) ----------
+// ---- suite admins and the report (AC-1, AC-2, AC-19) ----------
 
 export type Named = { id: string; name: string } | null;
 
@@ -419,48 +419,6 @@ export function removeSuiteAdmin(userId: string, input: { reason: string; reauth
   });
 }
 
-export type TemporaryGrant = {
-  id: string;
-  holder: { id: string; name: string; email: string };
-  system: SystemCode;
-  role: string;
-  roleName: string;
-  reason: string;
-  startedAt: string;
-  expiresAt: string;
-  endedAt: string | null;
-  endReason: 'EXPIRED' | 'ENDED_EARLY' | 'SUITE_ADMIN_REMOVED' | null;
-  endedBy: Named;
-};
-
-export function listGrants(params: {
-  state: 'live' | 'all';
-  system?: SystemCode;
-  cursor?: string;
-}): Promise<{ items: TemporaryGrant[]; next: string | null }> {
-  return withStepUp(
-    async () =>
-      (await api.get<{ items: TemporaryGrant[]; next: string | null }>('/auth/admin/temporary-grants', { params }))
-        .data,
-  );
-}
-
-export function startGrant(input: {
-  system: SystemCode;
-  role: string;
-  hours: number;
-  reason: string;
-  reauthToken: string;
-}): Promise<TemporaryGrant> {
-  return withStepUp(async () => (await api.post<TemporaryGrant>('/auth/admin/temporary-grants', input)).data);
-}
-
-export function endGrant(id: string): Promise<void> {
-  return withStepUp(async () => {
-    await api.delete(`/auth/admin/temporary-grants/${id}`, { data: {} });
-  });
-}
-
 type Person = { id: string; name: string; email: string };
 
 export type AdminReport = {
@@ -470,15 +428,6 @@ export type AdminReport = {
     name: string;
     adminRole: { code: string; name: string } | null;
     admins: (Person & { since: string; grantedBy: Named })[];
-    temporaryGrants: {
-      id: string;
-      holder: Person;
-      role: string;
-      roleName: string;
-      reason: string;
-      startedAt: string;
-      expiresAt: string;
-    }[];
   }[];
   attention: {
     locked: { count: number; first: (Person & { lockedAt: string })[] };
