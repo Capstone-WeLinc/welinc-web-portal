@@ -303,3 +303,8 @@ export function tabFromQuery(search: string): PersonTab {
   const asked = new URLSearchParams(search).get('tab');
   return PERSON_TABS.find((t) => t === asked) ?? 'overview';
 }
+
+/** The toast after End all sessions: "everywhere" only when there was something to end. */
+export function sessionsEndedMessage(name: string, ended: number): string {
+  return ended > 0 ? `${name} is signed out everywhere.` : `${name} isn't signed in anywhere, so there was nothing to end.`;
+}

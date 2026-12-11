@@ -5,7 +5,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Skeleton } from '@/components/ui/skeleton';
 import type { AdminMe, SystemCode } from '@/lib/admin';
 import {
-  endPersonSessions,
+  endLiveSessions,
   errorMessage,
   listPersonSessions,
   personActivity,
@@ -19,7 +19,7 @@ import { ViewError } from '../AdminStates';
 import { useAsync } from '../useAsync';
 import { PaneCard, SystemChip } from './peopleParts';
 import type { PersonActions } from './personActions';
-import { actionSystem, activityFilters } from './peopleRules';
+import { actionSystem, activityFilters, sessionsEndedMessage } from './peopleRules';
 
 /**
  * Suite spec 0017, AC-15: today's sessions list (read with AC-16's system, since the sessions
@@ -47,8 +47,7 @@ export function DevicesTab({
   const endAll = async (s: SystemCode) => {
     setEnding(true);
     try {
-      await endPersonSessions(person.id, s);
-      notifySuccess(`${person.name} is signed out everywhere.`);
+      notifySuccess(sessionsEndedMessage(person.name, await endLiveSessions(person.id, s)));
       actions.settled();
     } catch (error) {
       if (error instanceof ReauthCancelled) return;

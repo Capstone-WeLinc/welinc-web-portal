@@ -366,6 +366,17 @@ export function endPersonSessions(id: string, system: SystemCode): Promise<void>
   });
 }
 
+/**
+ * Ends every live session of a person and answers how many there were (the server answers 204 with
+ * no count, so the live ones are read first). With none, nothing is sent.
+ */
+export async function endLiveSessions(id: string, system: SystemCode): Promise<number> {
+  const live = await listPersonSessions(id, system);
+  if (live.length === 0) return 0;
+  await endPersonSessions(id, system);
+  return live.length;
+}
+
 /** A person's events; with no `system`, every system the caller admins (suite spec 0017, AC-15). */
 export function personActivity(id: string, system: Scope, cursor?: string, limit = 20): Promise<EventPage> {
   return withStepUp(
