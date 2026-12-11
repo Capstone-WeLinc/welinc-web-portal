@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { useSystemsCatalog } from '../useCatalogs';
 import { AddPersonDialog, type AddStart } from './AddPersonDialog';
 import { PeopleListPane } from './PeopleListPane';
-import { parseListSystem, personSystems } from './peopleRules';
+import { canGiveAccess, parseListSystem, personSystems } from './peopleRules';
 import { PersonPane } from './PersonPane';
 import { pageTitle, SUITE_MANAGEMENT, useDocumentTitle } from '@/lib/title';
 
@@ -46,7 +46,12 @@ export function PeoplePage({ me, onMeChanged }: { me: AdminMe; onMeChanged: () =
   );
   const listChanged = useCallback(() => setListVersion((n) => n + 1), []);
 
-  const start: AddStart = adding ? { system: newSystem(me, search, catalog) ?? undefined } : giving;
+  // Who does what: a suite admin adds no one (the server answers NOT_SYSTEM_ADMIN)
+  const start: AddStart = !canGiveAccess(me)
+    ? null
+    : adding
+      ? { system: newSystem(me, search, catalog) ?? undefined }
+      : giving;
 
   const closeDialog = () => {
     if (adding) navigate(listHref(search), { replace: true });

@@ -111,7 +111,8 @@ beforeEach(() => {
 });
 
 async function openDeactivate() {
-  render(<PersonHeaderActions person={person()} me={me()} actions={actions()} />);
+  // Who does what: the person's own system admin deactivates them
+  render(<PersonHeaderActions person={person()} me={me()} catalog={null} actions={actions()} />);
   await userEvent.click(screen.getByRole('button', { name: 'More account actions' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: /Deactivate/ }));
   return screen.findByRole('alertdialog');
@@ -188,7 +189,7 @@ describe('Deactivate and Delete (AC-7 to AC-12)', () => {
 
   it('reads Delete anyway on the delete dialog', async () => {
     api.getOpenWork.mockResolvedValue(withJobs());
-    render(<PersonHeaderActions person={person()} me={me()} actions={actions()} />);
+    render(<PersonHeaderActions person={person()} me={me()} catalog={null} actions={actions()} />);
     await userEvent.click(screen.getByRole('button', { name: 'More account actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: /Delete account/ }));
     const dialog = await screen.findByRole('alertdialog');

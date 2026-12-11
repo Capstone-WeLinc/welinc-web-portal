@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AdminMe } from '@/lib/admin';
-import type { PersonDetail } from '@/lib/adminApi';
+import type { CatalogSystem, PersonDetail } from '@/lib/adminApi';
 import { PersonHeaderActions } from './PersonHeaderActions';
 
 const api = vi.hoisted(() => ({
@@ -45,10 +45,8 @@ const person = (over: Partial<PersonDetail> = {}): PersonDetail => ({
   lockedAt: null,
   createdAt: '2026-11-14T07:15:00.000Z',
   updatedAt: '2026-11-14T07:15:00.000Z',
-  roles: [
-    { role: 'MECHANIC', system: 'VRMS' },
-    { role: 'MECHANIC', system: 'VMMS' },
-  ],
+  // One system only: a system admin resets sign in only for a person no other system uses
+  roles: [{ role: 'MECHANIC', system: 'VRMS' }],
   otherSystems: [],
   lastSignedInAt: null,
   pendingDeletion: false,
@@ -61,6 +59,20 @@ const person = (over: Partial<PersonDetail> = {}): PersonDetail => ({
   restorableUntil: null,
   ...over,
 });
+
+// The admin role of each system, so the rules know an admin account (who does what)
+const catalog: CatalogSystem[] = (['VRMS', 'VMMS', 'BMS'] as const).map((code) => ({
+  code,
+  name: code,
+  description: '',
+  maxRolesPerUser: 1,
+  roles: [
+    { code: 'ADMIN', name: 'Admin', description: '', isSystemAdmin: true },
+    { code: 'MECHANIC', name: 'Mechanic', description: '', isSystemAdmin: false },
+    { code: 'OPERATIONS', name: 'Operations', description: '', isSystemAdmin: false },
+  ],
+}));
+const ADMIN_VRMS = { role: 'ADMIN', system: 'VRMS' as const };
 
 const actions = () => ({ settled: vi.fn(), conflict: vi.fn(() => false) });
 
@@ -76,7 +88,7 @@ beforeEach(() => {
 
 describe('buttons by status (AC-8)', () => {
   it('shows Edit details and the menu for an active person, with no status button', () => {
-    render(<PersonHeaderActions person={person()} me={me()} actions={actions()} />);
+    render(<PersonHeaderActions person={person()} me={me()} catalog={catalog} actions={actions()} />);
     expect(screen.getByRole('button', { name: 'Edit details' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Unlock account' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Send new one' })).not.toBeInTheDocument();
@@ -84,7 +96,7 @@ describe('buttons by status (AC-8)', () => {
 
   it('shows Unlock account for a locked person and unlocks with the first system the viewer admins', async () => {
     const a = actions();
-    render(<PersonHeaderActions person={person({ isLocked: true })} me={me()} actions={a} />);
+    render(<PersonHeaderActions person={person({ isLocked: true })} me={me()} catalog={catalog} actions={a} />);
     await userEvent.click(screen.getByRole('button', { name: 'Unlock account' }));
     expect(api.unlockPerson).toHaveBeenCalledWith('p1', 'VRMS');
     expect(notify.notifySuccess).toHaveBeenCalledWith('Alberto Santiago can sign in again.');
@@ -93,14 +105,14 @@ describe('buttons by status (AC-8)', () => {
 
   it('shows Send new one for a pending person, and the menu says Send new temporary password', async () => {
     const a = actions();
-    render(<PersonHeaderActions person={person({ passwordSet: false, emailVerified: false })} me={me()} actions={a} />);
+    render(<PersonHeaderActions person={person({ passwordSet: false, emailVerified: false })} me={me()} catalog={catalog} actions={a} />);
     await userEvent.click(screen.getByRole('button', { name: 'Send new one' }));
     expect(api.sendResetCode).toHaveBeenCalledWith('p1', 'VRMS');
     expect(await openMenu()).toContain('Send new temporary password');
   });
 
   it('does not call a pending person pending when they are also locked', () => {
-    render(<PersonHeaderActions person={person({ passwordSet: false, isLocked: true })} me={me()} actions={actions()} />);
+    render(<PersonHeaderActions person={person({ passwordSet: false, isLocked: true })} me={me()} catalog={catalog} actions={actions()} />);
     expect(screen.queryByRole('button', { name: 'Send new one' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Unlock account' })).toBeInTheDocument();
   });
@@ -108,63 +120,108 @@ describe('buttons by status (AC-8)', () => {
 
 describe('the more actions menu (AC-8)', () => {
   it('lists every action for an active person in someone else\'s systems', async () => {
-    render(<PersonHeaderActions person={person()} me={me()} actions={actions()} />);
+    render(<PersonHeaderActions person={person()} me={me()} catalog={catalog} actions={actions()} />);
     expect(await openMenu()).toEqual(['Send new temporary password', 'End all sessions', 'Deactivate', 'Delete account']);
   });
 
-  it('offers Reactivate for an inactive person and no code or session actions', async () => {
-    render(<PersonHeaderActions person={person({ isActive: false })} me={me()} actions={actions()} />);
+  it('gives a suite admin Deactivate and Remove from all systems on an admin account', async () => {
+    render(<PersonHeaderActions person={person({ roles: [ADMIN_VRMS] })} me={me({ suiteAdmin: true, adminOf: [] })} catalog={catalog} actions={actions()} />);
+    expect(await openMenu()).toEqual([
+      'Send new temporary password',
+      'End all sessions',
+      'Deactivate',
+      'Remove from all systems',
+      'Delete account',
+    ]);
+  });
+
+  it('offers a suite admin Reactivate for an inactive admin and no code or session actions', async () => {
+    render(<PersonHeaderActions person={person({ isActive: false, roles: [ADMIN_VRMS] })} me={me({ suiteAdmin: true, adminOf: [] })} catalog={catalog} actions={actions()} />);
+    expect(await openMenu()).toEqual(['Reactivate', 'Remove from all systems', 'Delete account']);
+  });
+
+  it('gives a system admin Reactivate for a person only their system uses', async () => {
+    render(<PersonHeaderActions person={person({ isActive: false })} me={me()} catalog={catalog} actions={actions()} />);
     expect(await openMenu()).toEqual(['Reactivate', 'Delete account']);
   });
 
+  it('lets a system admin unlock and reset a person another system uses too', async () => {
+    const shared = person({ roles: [{ role: 'MECHANIC', system: 'VRMS' }, { role: 'OPERATIONS', system: 'BMS' }], isLocked: true });
+    render(<PersonHeaderActions person={shared} me={me()} catalog={catalog} actions={actions()} />);
+    expect(screen.getByRole('button', { name: 'Unlock account' })).toBeInTheDocument();
+    await openMenu();
+    expect(screen.getByRole('menuitem', { name: /Send new temporary password/ })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('says a deactivation by a system admin of a shared person only takes their own system', async () => {
+    const shared = person({ roles: [{ role: 'MECHANIC', system: 'VRMS' }, { role: 'OPERATIONS', system: 'BMS' }] });
+    render(<PersonHeaderActions person={shared} me={me()} catalog={catalog} actions={actions()} />);
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: /Deactivate/ }));
+    expect(await screen.findByText(/They lose their VRMS roles and can't open VRMS until you reactivate them\. BMS stays as it is\./)).toBeInTheDocument();
+  });
+
+  it('shows a suite admin no actions on an ordinary person: their system admin handles it', async () => {
+    render(<PersonHeaderActions person={person()} me={me({ suiteAdmin: true, adminOf: [] })} catalog={catalog} actions={actions()} />);
+    expect(screen.queryByRole('button', { name: 'Edit details' })).not.toBeInTheDocument();
+    expect(await openMenu()).toEqual(['Their system admin handles this.']);
+  });
+
+  it('offers Reactivate in the system this admin took the person off', async () => {
+    const off = person({ roles: [], otherSystems: ['BMS'], offIn: ['VRMS'] });
+    render(<PersonHeaderActions person={off} me={me()} catalog={catalog} actions={actions()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Reactivate in VRMS' }));
+    expect(api.setPersonActive).toHaveBeenCalledWith('p1', 'VRMS', true);
+  });
+
   it('hides End all sessions, Deactivate and Delete on your own page', async () => {
-    render(<PersonHeaderActions person={person({ id: 'me' })} me={me()} actions={actions()} />);
+    render(<PersonHeaderActions person={person({ id: 'me' })} me={me()} catalog={catalog} actions={actions()} />);
     expect(await openMenu()).toEqual(['Send new temporary password']);
   });
 
   it('hides Deactivate and Delete on a suite admin', async () => {
-    render(<PersonHeaderActions person={person({ suiteAdmin: true })} me={me()} actions={actions()} />);
+    render(<PersonHeaderActions person={person({ suiteAdmin: true })} me={me()} catalog={catalog} actions={actions()} />);
     expect(await openMenu()).toEqual(['Send new temporary password', 'End all sessions']);
   });
 
   it('disables Delete with "Shared with BMS" when a system admin shares the account with a system they do not admin', async () => {
     const shared = person({ roles: [{ role: 'MECHANIC', system: 'VRMS' }, { role: 'OPERATIONS', system: 'BMS' }] });
-    render(<PersonHeaderActions person={shared} me={me()} actions={actions()} />);
+    render(<PersonHeaderActions person={shared} me={me()} catalog={catalog} actions={actions()} />);
     await openMenu();
     const del = screen.getByRole('menuitem', { name: /Delete account/ });
     expect(del).toHaveAttribute('aria-disabled', 'true');
     expect(del).toHaveTextContent('Shared with BMS');
   });
 
-  it('lets a suite admin delete an account shared across systems', async () => {
-    const shared = person({ roles: [{ role: 'MECHANIC', system: 'VRMS' }, { role: 'OPERATIONS', system: 'BMS' }] });
-    render(<PersonHeaderActions person={shared} me={me({ suiteAdmin: true, adminOf: [] })} actions={actions()} />);
+  it('lets a suite admin delete an admin account shared across systems', async () => {
+    const shared = person({ roles: [ADMIN_VRMS, { role: 'OPERATIONS', system: 'BMS' }] });
+    render(<PersonHeaderActions person={shared} me={me({ suiteAdmin: true, adminOf: [] })} catalog={catalog} actions={actions()} />);
     await openMenu();
     expect(screen.getByRole('menuitem', { name: /Delete account/ })).not.toHaveAttribute('aria-disabled', 'true');
   });
 });
 
 describe('a person with no role (AC-17)', () => {
-  it('shows no Edit details and only Delete in the menu for a suite admin', async () => {
+  it('shows a suite admin no Edit details and nothing to do: not an admin account', async () => {
     const none = person({ roles: [], otherSystems: [] });
-    render(<PersonHeaderActions person={none} me={me({ suiteAdmin: true, adminOf: [] })} actions={actions()} />);
+    render(<PersonHeaderActions person={none} me={me({ suiteAdmin: true, adminOf: [] })} catalog={catalog} actions={actions()} />);
     expect(screen.queryByRole('button', { name: 'Edit details' })).not.toBeInTheDocument();
-    expect(await openMenu()).toEqual(['Delete account']);
+    expect(await openMenu()).toEqual(['Their system admin handles this.']);
   });
 
   it('says there are no actions on your own page when you hold no role', async () => {
-    const none = person({ id: 'me', roles: [], otherSystems: [] });
-    render(<PersonHeaderActions person={none} me={me({ suiteAdmin: true, adminOf: [] })} actions={actions()} />);
+    const none = person({ id: 'me', roles: [], otherSystems: [], suiteAdmin: true });
+    render(<PersonHeaderActions person={none} me={me({ suiteAdmin: true, adminOf: [] })} catalog={catalog} actions={actions()} />);
     expect(await openMenu()).toEqual(['No actions for this account']);
   });
 });
 
 describe('a deleted account (AC-17)', () => {
-  const deleted = person({ deletedAt: '2026-11-23T10:00:00.000Z', restorableUntil: '2026-12-23T10:00:00.000Z' });
+  const deleted = person({ roles: [ADMIN_VRMS], deletedAt: '2026-11-23T10:00:00.000Z', restorableUntil: '2026-12-23T10:00:00.000Z' });
 
   it('shows only Restore to a suite admin, and restores with no system', async () => {
     const a = actions();
-    render(<PersonHeaderActions person={deleted} me={me({ suiteAdmin: true, adminOf: [] })} actions={a} />);
+    render(<PersonHeaderActions person={deleted} me={me({ suiteAdmin: true, adminOf: [] })} catalog={catalog} actions={a} />);
     expect(screen.queryByRole('button', { name: 'Edit details' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'More account actions' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
@@ -173,7 +230,7 @@ describe('a deleted account (AC-17)', () => {
   });
 
   it('shows a system admin nothing at all', () => {
-    const { container } = render(<PersonHeaderActions person={deleted} me={me()} actions={actions()} />);
+    const { container } = render(<PersonHeaderActions person={deleted} me={me()} catalog={catalog} actions={actions()} />);
     expect(container).toBeEmptyDOMElement();
   });
 });
@@ -182,7 +239,7 @@ describe('when an action fails (AC-18)', () => {
   it('shows the server\'s message when nothing changed under the viewer', async () => {
     api.unlockPerson.mockRejectedValue({ response: { data: { message: 'Not allowed.' } } });
     const a = actions();
-    render(<PersonHeaderActions person={person({ isLocked: true })} me={me()} actions={a} />);
+    render(<PersonHeaderActions person={person({ isLocked: true })} me={me()} catalog={catalog} actions={a} />);
     await userEvent.click(screen.getByRole('button', { name: 'Unlock account' }));
     expect(a.conflict).toHaveBeenCalledTimes(1);
     expect(notify.notifyError).toHaveBeenCalledTimes(1);
@@ -194,7 +251,7 @@ describe('when an action fails (AC-18)', () => {
     api.unlockPerson.mockRejectedValue(new Error('409'));
     const a = actions();
     a.conflict.mockReturnValue(true);
-    render(<PersonHeaderActions person={person({ isLocked: true })} me={me()} actions={a} />);
+    render(<PersonHeaderActions person={person({ isLocked: true })} me={me()} catalog={catalog} actions={a} />);
     await userEvent.click(screen.getByRole('button', { name: 'Unlock account' }));
     expect(a.conflict).toHaveBeenCalledTimes(1);
     expect(notify.notifyError).not.toHaveBeenCalled();

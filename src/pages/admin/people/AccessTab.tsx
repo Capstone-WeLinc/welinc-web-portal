@@ -32,6 +32,7 @@ export function AccessTab({
   onGiveAccess: (system: SystemCode) => void;
 }) {
   const [changing, setChanging] = useState<Extract<AccessRow, { kind: 'held' }> | null>(null);
+  const [appointing, setAppointing] = useState<Extract<AccessRow, { kind: 'held' }> | null>(null);
   const rows = accessRows(person, me, catalog);
   const none = personSystems(person).length === 0;
 
@@ -65,6 +66,11 @@ export function AccessTab({
                 Change role
               </Button>
             )}
+            {row.kind === 'held' && (row.action === 'appoint' || row.action === 'unappoint') && (
+              <Button variant="outline" size="sm" onClick={() => setAppointing(row)}>
+                {row.action === 'appoint' ? 'Make system admin' : 'Remove as system admin'}
+              </Button>
+            )}
             {row.kind === 'missing' && row.canGive && (
               <Button variant="outline" size="sm" className="border-dashed" onClick={() => onGiveAccess(row.system)}>
                 <Plus aria-hidden="true" />
@@ -82,7 +88,93 @@ export function AccessTab({
         actions={actions}
         onClose={() => setChanging(null)}
       />
+      <AppointDialog
+        key={`appoint-${appointing?.system ?? 'none'}`}
+        row={appointing}
+        person={person}
+        catalog={catalog}
+        actions={actions}
+        onClose={() => setAppointing(null)}
+      />
     </PaneCard>
+  );
+}
+
+/**
+ * Who does what: a suite admin makes a person their system's admin, or removes them as one.
+ * Only the admin role changes (in a one role system it replaces their role); the password is
+ * asked again (`withReauth`).
+ */
+function AppointDialog({
+  row,
+  person,
+  catalog,
+  actions,
+  onClose,
+}: {
+  row: Extract<AccessRow, { kind: 'held' }> | null;
+  person: PersonDetail;
+  catalog: CatalogSystem[] | null;
+  actions: PersonActions;
+  onClose: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  if (!row || !row.adminRole) return null;
+  const { system, adminRole } = row;
+  const appoint = row.action === 'appoint';
+  const oneRole = (catalog?.find((s) => s.code === system)?.maxRolesPerUser ?? 1) === 1;
+  const next = appoint
+    ? oneRole
+      ? [adminRole]
+      : [...row.roleCodes, adminRole]
+    : row.roleCodes.filter((code) => code !== adminRole);
+
+  const send = async () => {
+    setBusy(true);
+    setProblem('');
+    try {
+      await updatePerson(person.id, system, { roleAssignments: next.map((role) => ({ role, system })) });
+      notifySuccess(appoint ? `${person.name} is now a ${system} admin.` : `${person.name} is no longer a ${system} admin.`);
+      onClose();
+      actions.settled({ roleChanged: true });
+    } catch (error) {
+      if (error instanceof ReauthCancelled) return;
+      const message = roleProblem(error, person.name, system);
+      if (message) setProblem(message);
+      else if (actions.conflict(error)) onClose();
+      else setProblem(errorMessage(error, "We couldn't change the admin role. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{appoint ? `Make ${person.name} a ${system} admin?` : `Remove ${person.name} as ${system} admin?`}</DialogTitle>
+          <DialogDescription>
+            {appoint
+              ? oneRole && row.roleCodes.length > 0
+                ? `Admin replaces their ${row.roles.join(', ')} role in ${system}. We ask for your password first.`
+                : `They can manage ${system} people, roles and permissions. We ask for your password first.`
+              : next.length > 0
+                ? `They keep their other ${system} roles. We ask for your password first.`
+                : `They keep no role in ${system}; its admin can give them one. We ask for your password first.`}
+          </DialogDescription>
+        </DialogHeader>
+        {problem && <p role="alert" className="text-body text-destructive">{problem}</p>}
+        <DialogFooter>
+          <Button variant="outline" disabled={busy} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button loading={busy} variant={appoint ? 'default' : 'destructive'} onClick={() => void send()}>
+            {appoint ? 'Make system admin' : 'Remove as system admin'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

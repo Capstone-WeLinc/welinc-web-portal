@@ -4,6 +4,10 @@ import type { CatalogSystem, ManagedPerson, PersonDetail } from '@/lib/adminApi'
 import {
   activityFilters,
   accessRows,
+  canGiveAccess,
+  isAdminAccount,
+  mayActOn,
+  offSystem,
   accessSummary,
   actionSystem,
   filterChoices,
@@ -480,13 +484,16 @@ describe('the Access tab rows (AC-12)', () => {
     expect(accessRows(p, vrmsOnly, catalog).map((r) => r.system)).toEqual(['VRMS', 'BMS']);
   });
 
-  it('shows all three systems to a suite admin, with Give access on a person with no role', () => {
+  it('shows all three systems to a suite admin: no Give access, no Change role, only Make system admin', () => {
     const rows = accessRows(detail({ roles: [], otherSystems: [] }), suite, catalog);
     expect(rows).toEqual([
-      { kind: 'missing', system: 'VRMS', canGive: true },
-      { kind: 'missing', system: 'VMMS', canGive: true },
-      { kind: 'missing', system: 'BMS', canGive: true },
+      { kind: 'missing', system: 'VRMS', canGive: false },
+      { kind: 'missing', system: 'VMMS', canGive: false },
+      { kind: 'missing', system: 'BMS', canGive: false },
     ]);
+    expect(held(accessRows(detail(), suite, catalog), 'VRMS')).toMatchObject({ kind: 'held', action: 'appoint', adminRole: 'ADMIN' });
+    const admin = detail({ roles: [{ role: 'ADMIN', system: 'VRMS' }] });
+    expect(held(accessRows(admin, suite, catalog), 'VRMS')).toMatchObject({ kind: 'held', action: 'unappoint' });
   });
 
   it('hides Change role on your own page', () => {
@@ -504,6 +511,31 @@ describe('the Access tab rows (AC-12)', () => {
   it('does not offer Give access on your own page', () => {
     const p = detail({ id: 'me', roles: [{ role: 'ADMIN', system: 'VRMS' }] });
     expect(held(accessRows(p, vrmsAndVmms, catalog), 'VMMS')).toEqual({ kind: 'missing', system: 'VMMS', canGive: false });
+  });
+});
+
+describe('who does what', () => {
+  it('lets a suite admin act only on admin accounts, a system admin on anyone of theirs', () => {
+    const mechanic = detail({ roles: [{ role: 'MECHANIC', system: 'VRMS' }], otherSystems: ['BMS'] });
+    const admin = detail({ roles: [{ role: 'ADMIN', system: 'VRMS' }] });
+    expect(isAdminAccount(mechanic, catalog)).toBe(false);
+    expect(isAdminAccount(admin, catalog)).toBe(true);
+    expect(isAdminAccount(admin, null)).toBe(false);
+    expect(mayActOn(mechanic, vrmsOnly, catalog)).toBe(true);
+    expect(mayActOn(mechanic, suite, catalog)).toBe(false);
+    expect(mayActOn(admin, suite, catalog)).toBe(true);
+  });
+
+  it('finds the system this admin took the person off, for Reactivate', () => {
+    const off = detail({ roles: [], otherSystems: ['BMS'], offIn: ['VRMS'] });
+    expect(offSystem(off, vrmsOnly)).toBe('VRMS');
+    expect(offSystem(off, suite)).toBeNull();
+    expect(offSystem(detail({ roles: [{ role: 'MECHANIC', system: 'VRMS' }] }), vrmsOnly)).toBeNull();
+  });
+
+  it('gives Add user and Give access to system admins only', () => {
+    expect(canGiveAccess(vrmsOnly)).toBe(true);
+    expect(canGiveAccess(suite)).toBe(false);
   });
 });
 

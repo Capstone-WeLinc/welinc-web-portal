@@ -99,7 +99,7 @@ export type PillTone = 'error' | 'warning' | 'muted' | 'navy' | 'success';
  * Inactive, Locked, Pending (setup pending), Active. Email not verified shows Active.
  */
 export function personPill(
-  person: Pick<ManagedPerson, 'isActive' | 'isLocked' | 'passwordSet' | 'deletedAt'> & {
+  person: Pick<ManagedPerson, 'isActive' | 'isLocked' | 'passwordSet' | 'deletedAt' | 'offIn'> & {
     restorableUntil?: string | null;
   },
 ): { label: string; tone: PillTone } {
@@ -109,6 +109,8 @@ export function personPill(
       tone: 'error',
     };
   }
+  // Who does what: a system admin took them off that system only
+  if (person.offIn && person.offIn.length > 0) return { label: `No access to ${orList(person.offIn)}`, tone: 'muted' };
   if (!person.isActive) return { label: 'Inactive', tone: 'muted' };
   if (person.isLocked) return { label: 'Locked', tone: 'error' };
   if (!person.passwordSet) return { label: 'Pending', tone: 'navy' };
@@ -162,6 +164,49 @@ export function actionSystem(person: Pick<ManagedPerson, 'roles' | 'otherSystems
   return personSystems(person).find((s) => viewerAdmins(me, s)) ?? null;
 }
 
+/** Who does what: the 403 `NOT_AN_ADMIN_ACCOUNT` line, where a suite admin can't act. */
+export const SYSTEM_ADMIN_HANDLES = 'Their system admin handles this.';
+
+/**
+ * Who does what: an admin account holds the admin role in some system, or is a suite admin.
+ * Unknown (false) until the systems catalog is read.
+ */
+export function isAdminAccount(
+  person: Pick<PersonDetail, 'roles' | 'suiteAdmin'>,
+  catalog: CatalogSystem[] | null,
+): boolean {
+  if (person.suiteAdmin) return true;
+  return person.roles.some((r) =>
+    catalog?.find((s) => s.code === r.system)?.roles.some((role) => role.code === r.role && role.isSystemAdmin),
+  );
+}
+
+/**
+ * Who does what: a system admin acts on anyone of their system; a suite admin only on admin
+ * accounts (the server answers `NOT_AN_ADMIN_ACCOUNT` for everyone else).
+ */
+export function mayActOn(
+  person: Pick<PersonDetail, 'roles' | 'suiteAdmin'>,
+  me: AdminMe,
+  catalog: CatalogSystem[] | null,
+): boolean {
+  return !me.suiteAdmin || isAdminAccount(person, catalog);
+}
+
+/**
+ * Who does what: the system this viewer took the person off ("No access to <system>"), where
+ * Reactivate gives their roles back; null when there is none.
+ */
+export function offSystem(person: Pick<ManagedPerson, 'offIn'>, me: AdminMe): SystemCode | null {
+  if (me.suiteAdmin) return null;
+  return SYSTEMS.find((s) => (person.offIn ?? []).includes(s) && me.adminOf.includes(s)) ?? null;
+}
+
+/** Who does what: adding people and giving or changing roles is the system admin's, never a suite admin's. */
+export function canGiveAccess(me: AdminMe): boolean {
+  return !me.suiteAdmin;
+}
+
 /** "just now", "5 minutes ago", "3 hours ago", "yesterday", "4 days ago", then the date. */
 export function relativeTime(iso: string, now = Date.now()): string {
   const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000);
@@ -197,6 +242,9 @@ export function subLine(
   const systems = system ? [system] : viewerSystems(me);
   const labels = [...new Set(systems.flatMap((s) => roleLabels(person, s, catalog)))];
   if (labels.length > 0) return labels.join(', ');
+  // Who does what: taken off this viewer's system only
+  const off = (person.offIn ?? []).filter((s) => systems.includes(s));
+  if (off.length > 0) return `No access to ${orList(off)}`;
   return personSystems(person).length > 0 ? 'No role in your systems' : 'No access to any system';
 }
 
@@ -264,16 +312,21 @@ export type AccessRow =
       roles: string[];
       roleCodes: string[];
       temporaryUntil: string | null;
-      /** What the row offers: Change role, or nothing (self, a suite admin). */
-      action: 'change' | 'none';
+      /**
+       * What the row offers: Change role (the system's admin), Make or Remove system admin (a
+       * suite admin, who changes only the admin role), or nothing (self, a suite admin's row).
+       */
+      action: 'change' | 'appoint' | 'unappoint' | 'none';
+      /** The system's admin role code, from the catalog (null until it is read). */
+      adminRole: string | null;
     }
   | { kind: 'missing'; system: SystemCode; canGive: boolean }
   | { kind: 'readonly'; system: SystemCode; roles: string[] };
 
 /**
  * AC-12: the Access tab's rows in VRMS, VMMS, BMS order. A suite admin sees all three systems; a
- * system admin sees their own plus the person's other systems. Rows the viewer admins can be
- * changed (not on your own page or a suite admin); the others are read only.
+ * system admin sees their own plus the person's other systems. Rows a system admin admins can be
+ * changed (not on your own page or a suite admin); a suite admin only reads.
  */
 export function accessRows(
   person: Pick<PersonDetail, 'id' | 'roles' | 'otherSystems' | 'suiteAdmin'>,
@@ -284,18 +337,24 @@ export function accessRows(
   const self = person.id === me.user.id;
   return SYSTEMS.filter((s) => holds.includes(s) || viewerAdmins(me, s)).map((system): AccessRow => {
     if (!holds.includes(system)) {
-      return { kind: 'missing', system, canGive: !person.suiteAdmin && !self };
+      return { kind: 'missing', system, canGive: canGiveAccess(me) && !person.suiteAdmin && !self };
     }
     const roles = roleLabels(person, system, catalog);
     if (!viewerAdmins(me, system)) return { kind: 'readonly', system, roles };
     const temporaryUntil = temporaryUntilIn(person, system);
+    const roleCodes = person.roles.filter((r) => r.system === system).map((r) => r.role);
+    const adminRole = catalog?.find((s) => s.code === system)?.roles.find((r) => r.isSystemAdmin)?.code ?? null;
+    // Who does what: the system's own admin changes roles; a suite admin only appoints or removes
+    // that system's admin
+    const suiteAction = !adminRole ? 'none' : roleCodes.includes(adminRole) ? 'unappoint' : 'appoint';
     return {
       kind: 'held',
       system,
       roles,
-      roleCodes: person.roles.filter((r) => r.system === system).map((r) => r.role),
+      roleCodes,
       temporaryUntil,
-      action: self || person.suiteAdmin ? 'none' : 'change',
+      action: self || person.suiteAdmin ? 'none' : me.suiteAdmin ? suiteAction : 'change',
+      adminRole,
     };
   });
 }

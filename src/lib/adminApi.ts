@@ -36,6 +36,11 @@ export type ManagedPerson = {
    */
   roles: PersonRole[];
   otherSystems: SystemCode[];
+  /**
+   * Who does what: systems (of the viewer's scope) whose admin took this person off that system
+   * only. They hold no role there now: "No access to <system>", with Reactivate.
+   */
+  offIn?: SystemCode[];
   /** The newest sign in, null if never (People list and person answers only). */
   lastSignedInAt?: string | null;
   /** When a temporary role in this system ends (AC-11), else null. */
@@ -312,9 +317,15 @@ export function updatePerson(id: string, system: SystemCode, input: UpdatePerson
   );
 }
 
+/**
+ * Deactivate or Reactivate. A system admin's Deactivate of a person another system also uses
+ * takes them off that system only (their roles there go); Reactivate gives those roles back, with
+ * the password again when that includes the admin role (`withReauth`).
+ */
 export function setPersonActive(id: string, system: SystemCode, isActive: boolean): Promise<ManagedPerson> {
-  return withStepUp(
-    async () => (await api.patch<ManagedPerson>(`/auth/admin/users/${id}/status`, { system, isActive })).data,
+  return withReauth(
+    async (reauthToken) =>
+      (await api.patch<ManagedPerson>(`/auth/admin/users/${id}/status`, { system, isActive, reauthToken })).data,
   );
 }
 
@@ -329,6 +340,17 @@ export function sendResetCode(id: string, system: SystemCode): Promise<void> {
   return withReauth(async (reauthToken) => {
     await api.post(`/auth/admin/users/${id}/reset-code`, { system, reauthToken });
   });
+}
+
+/**
+ * Who does what: a suite admin removes a person from every system at once (all roles, every
+ * session), always with their password again. Answers the systems they left.
+ */
+export function removeAllAccess(id: string): Promise<{ id: string; systems: SystemCode[] }> {
+  return withReauth(
+    async (reauthToken) =>
+      (await api.post<{ id: string; systems: SystemCode[] }>(`/auth/admin/users/${id}/remove-access`, { reauthToken })).data,
+  );
 }
 
 export function listPersonSessions(id: string, system: SystemCode): Promise<SessionView[]> {

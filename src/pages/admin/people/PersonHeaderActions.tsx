@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { KeyRound, LockOpen, LogOut, MoreVertical, Power, RotateCcw, Send, Trash2 } from 'lucide-react';
+import { KeyRound, LockOpen, LogOut, MoreVertical, Power, RotateCcw, Send, Trash2, UserRoundX } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,11 +28,13 @@ import {
   listPersonSessions,
   errorMessage,
   ReauthCancelled,
+  removeAllAccess,
   restorePerson,
   sendResetCode,
   setPersonActive,
   unlockPerson,
   updatePerson,
+  type CatalogSystem,
   type PersonDetail,
 } from '@/lib/adminApi';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -41,9 +43,19 @@ import { useOpenWorkCheck } from './useOpenWork';
 import { goesAnyway, type OpenWorkCheck } from './openWork';
 import type { PersonActions } from './personActions';
 import { useAsync } from '../useAsync';
-import { actionSystem, isPending, orList, personSystems, sessionsEndedMessage, viewerAdmins } from './peopleRules';
+import {
+  actionSystem,
+  isPending,
+  mayActOn,
+  offSystem,
+  orList,
+  personSystems,
+  SYSTEM_ADMIN_HANDLES,
+  sessionsEndedMessage,
+  viewerAdmins,
+} from './peopleRules';
 
-type Confirm = null | 'deactivate' | 'delete' | 'sessions';
+type Confirm = null | 'deactivate' | 'delete' | 'sessions' | 'remove';
 
 /**
  * Suite spec 0017, AC-8, AC-16 (board `People8`): the header buttons by status, Edit details, and
@@ -53,22 +65,28 @@ type Confirm = null | 'deactivate' | 'delete' | 'sessions';
 export function PersonHeaderActions({
   person,
   me,
+  catalog,
   actions,
 }: {
   person: PersonDetail;
   me: AdminMe;
+  /** The systems catalog: which roles are a system's admin role (who does what). */
+  catalog: CatalogSystem[] | null;
   actions: PersonActions;
 }) {
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const self = person.id === me.user.id;
-  const system = actionSystem(person, me);
+  // Who does what: a suite admin acts only on admin accounts; a system admin on their people
+  const mayAct = mayActOn(person, me, catalog);
+  const off = offSystem(person, me);
+  const system = mayAct ? actionSystem(person, me) : null;
   const pending = isPending(person);
   // End all sessions has nothing to do for a person who is signed in nowhere: read who is, and
   // read again after each action here
   const [settledCount, setSettledCount] = useState(0);
-  const canEndSessions = !!system && !self && person.isActive && !person.deletedAt;
+  const canEndSessions = !!system && !self && person.isActive && !person.deletedAt && !off;
   const { state: sessionsState } = useAsync(`${person.id}|${system ?? ''}|${settledCount}`, () =>
     canEndSessions && system ? listPersonSessions(person.id, system) : Promise.resolve(null),
   );
@@ -94,7 +112,7 @@ export function PersonHeaderActions({
 
   // AC-17: a deleted account shows Restore (suite admins only) and nothing else
   if (person.deletedAt) {
-    if (!me.suiteAdmin) return null;
+    if (!me.suiteAdmin || !mayAct) return null;
     return (
       <Button
         loading={busy}
@@ -114,13 +132,37 @@ export function PersonHeaderActions({
 
   // AC-8: a system admin can't delete an account shared with a system they don't admin
   const sharedWith = me.suiteAdmin ? [] : personSystems(person).filter((s) => !viewerAdmins(me, s));
-  const canDelete = !self && !person.suiteAdmin;
+  const canDelete = mayAct && !self && !person.suiteAdmin;
+  const canSetStatus = !self && !person.suiteAdmin;
+  const canRemoveAll = me.suiteAdmin && mayAct && !self && !person.suiteAdmin && personSystems(person).length > 0;
+  // Who does what: a system admin's Deactivate of a person another system also uses takes them
+  // off this system only
+  const offOnly = !me.suiteAdmin && personSystems(person).length > 1;
   const sendCode = (s: SystemCode) =>
     run(
       () => sendResetCode(person.id, s),
       `We emailed ${person.name} a new temporary password. It works once, for 24 hours.`,
       "We couldn't send a new temporary password.",
     );
+
+  // Who does what: a person this viewer took off their system: Reactivate gives the roles back
+  if (off && !system) {
+    return (
+      <Button
+        loading={busy}
+        onClick={() =>
+          void run(
+            () => setPersonActive(person.id, off, true),
+            `${person.name} has their ${off} access back.`,
+            "We couldn't reactivate this person.",
+          )
+        }
+      >
+        <Power aria-hidden="true" />
+        Reactivate in {off}
+      </Button>
+    );
+  }
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -165,7 +207,7 @@ export function PersonHeaderActions({
               {noDevices ? 'End all sessions (no devices signed in)' : 'End all sessions'}
             </DropdownMenuItem>
           )}
-          {system && !self && !person.suiteAdmin && (
+          {system && canSetStatus && (
             <DropdownMenuItem
               onSelect={() =>
                 person.isActive
@@ -179,6 +221,12 @@ export function PersonHeaderActions({
             >
               <Power aria-hidden="true" />
               {person.isActive ? 'Deactivate' : 'Reactivate'}
+            </DropdownMenuItem>
+          )}
+          {canRemoveAll && (
+            <DropdownMenuItem onSelect={() => setConfirm('remove')}>
+              <UserRoundX aria-hidden="true" />
+              Remove from all systems
             </DropdownMenuItem>
           )}
           {canDelete && (
@@ -201,7 +249,7 @@ export function PersonHeaderActions({
             </>
           )}
           {!system && !canDelete && (
-            <DropdownMenuItem disabled>No actions for this account</DropdownMenuItem>
+            <DropdownMenuItem disabled>{mayAct ? 'No actions for this account' : SYSTEM_ADMIN_HANDLES}</DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -224,7 +272,9 @@ export function PersonHeaderActions({
           onOpenChange={(open) => !open && setConfirm(null)}
           title={`Deactivate ${person.name}?`}
           body={
-            personSystems(person).length > 1
+            offOnly
+              ? `They lose their ${system} roles and can't open ${system} until you reactivate them. ${orList(personSystems(person).filter((s) => s !== system))} stays as it is.`
+              : personSystems(person).length > 1
               ? `They are signed out at once and can't sign in to any system (${personSystems(person).join(', ')}) until someone reactivates them.`
               : 'They’re signed out now and can’t sign in until reactivated. Their open work gets flagged for reassignment.'
           }
@@ -233,7 +283,7 @@ export function PersonHeaderActions({
           onConfirm={() =>
             run(
               () => setPersonActive(person.id, system, false),
-              `${person.name} is deactivated.`,
+              offOnly ? `${person.name} has no access to ${system} now.` : `${person.name} is deactivated.`,
               "We couldn't deactivate this account.",
             )
           }
@@ -256,6 +306,24 @@ export function PersonHeaderActions({
               "We couldn't end the sessions.",
             );
           }}
+        />
+      )}
+      {canRemoveAll && (
+        <ConfirmAction
+          open={confirm === 'remove'}
+          onOpenChange={(open) => !open && setConfirm(null)}
+          title={`Remove ${person.name} from every system?`}
+          body={`They lose every role in ${personSystems(person).join(', ')} and are signed out at once. Their account stays, with no access, until a system admin gives it back.`}
+          action="Remove from all systems"
+          destructive
+          guard={{ personId: person.id, systems: personSystems(person), anyway: 'Remove anyway' }}
+          onConfirm={() =>
+            run(
+              () => removeAllAccess(person.id),
+              `${person.name} has no access to any system now.`,
+              "We couldn't remove this person's access.",
+            )
+          }
         />
       )}
       <ConfirmAction

@@ -31,6 +31,7 @@ import { SystemChip } from './peopleParts';
 import { PeopleFilter } from './PeopleFilter';
 import { addSystem, filterCount, filterSystems, NO_PICKS, parsePicks, picksToParams, type FilterPicks } from './filterRules';
 import {
+  canGiveAccess,
   isPending,
   parseListSystem,
   parseSort,
@@ -153,10 +154,12 @@ export function PeopleListPane({
           <h1 id="admin-view-title" className="text-title text-foreground">
             People
           </h1>
-          <Button size="sm" onClick={add}>
-            <Plus aria-hidden="true" />
-            Add user
-          </Button>
+          {canGiveAccess(me) && (
+            <Button size="sm" onClick={add}>
+              <Plus aria-hidden="true" />
+              Add user
+            </Button>
+          )}
         </div>
         <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
@@ -229,7 +232,7 @@ export function PeopleListPane({
               onClearAll={clearAll}
             />
           ) : (
-            <EmptyList onAdd={add} />
+            <EmptyList onAdd={canGiveAccess(me) ? add : undefined} />
           )
         ) : (
           PEOPLE_GROUPS.map(({ group, label }) => (
@@ -459,17 +462,20 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
   );
 }
 
-function EmptyList({ onAdd }: { onAdd: () => void }) {
+/** Who does what: no Add user for a suite admin (`onAdd` left out). */
+function EmptyList({ onAdd }: { onAdd?: () => void }) {
   return (
     <div className="flex flex-col items-center gap-3 px-5 py-10 text-center">
       <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-strong">
         <Users className="size-5" aria-hidden="true" />
       </span>
       <p className="text-body text-muted-strong">No one has access yet.</p>
-      <Button size="sm" onClick={onAdd}>
-        <Plus aria-hidden="true" />
-        Add user
-      </Button>
+      {onAdd && (
+        <Button size="sm" onClick={onAdd}>
+          <Plus aria-hidden="true" />
+          Add user
+        </Button>
+      )}
     </div>
   );
 }
