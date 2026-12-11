@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  addressWithoutNotice,
   CODE_EXPIRED_MESSAGE,
   codeFailure,
   lockedMessage,
@@ -273,5 +274,18 @@ describe('the email code step', () => {
     expect(codeFailure(new Error('Network Error'))).toMatchObject({
       kind: 'message',
     });
+  });
+});
+
+describe('addressWithoutNotice', () => {
+  it('drops the one time message and keeps the rest', () => {
+    expect(addressWithoutNotice('/login', '?reason=idle')).toBe('/login');
+    expect(addressWithoutNotice('/login', '?reason=idle&request=abc&from=VRMS')).toBe('/login?request=abc&from=VRMS');
+    expect(addressWithoutNotice('/', '?error=NO_SYSTEM_ACCESS&system=VRMS')).toBe('/');
+  });
+
+  it('answers null when the address holds no message', () => {
+    expect(addressWithoutNotice('/login', '')).toBeNull();
+    expect(addressWithoutNotice('/login', '?request=abc')).toBeNull();
   });
 });

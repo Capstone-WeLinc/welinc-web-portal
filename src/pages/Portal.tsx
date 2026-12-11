@@ -8,6 +8,7 @@ import PhoneOnly from './launcher/PhoneOnly';
 import AppNotAllowed from './launcher/AppNotAllowed';
 import { LauncherError, LauncherLoading } from './launcher/LauncherStates';
 import {
+  addressWithoutNotice,
   isSuiteAdmin,
   mobileSystemsOf,
   launcherNoticeFor,
@@ -89,6 +90,14 @@ function PortalScreen({ params, onRetry }: { params: URLSearchParams; onRetry: (
     const search = rest.toString();
     window.history.replaceState(window.history.state, '', search ? `/?${search}` : '/');
   }, [params]);
+
+  // The message in the address (`?reason=idle`, `?error=...`) was read into this screen above; show
+  // it once and clean the address. Done on the browser history directly, like `forgetReason`, so
+  // the screen isn't remounted and /auth/sso isn't asked, and the router's entry state is kept.
+  useEffect(() => {
+    const clean = addressWithoutNotice(window.location.pathname, window.location.search);
+    if (clean) window.history.replaceState(window.history.state, '', clean);
+  }, []);
 
   useEffect(() => {
     if (start.kind === 'form') return;
