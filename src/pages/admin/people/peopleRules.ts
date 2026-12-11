@@ -99,7 +99,7 @@ export type PillTone = 'error' | 'warning' | 'muted' | 'navy' | 'success';
  * Inactive, Locked, Pending (setup pending), Active. Email not verified shows Active.
  */
 export function personPill(
-  person: Pick<ManagedPerson, 'isActive' | 'isLocked' | 'passwordSet' | 'deletedAt'> & {
+  person: Pick<ManagedPerson, 'isActive' | 'isLocked' | 'passwordSet' | 'deletedAt' | 'offIn'> & {
     restorableUntil?: string | null;
   },
 ): { label: string; tone: PillTone } {
@@ -109,6 +109,8 @@ export function personPill(
       tone: 'error',
     };
   }
+  // Who does what: a system admin took them off that system only
+  if (person.offIn && person.offIn.length > 0) return { label: `No access to ${orList(person.offIn)}`, tone: 'muted' };
   if (!person.isActive) return { label: 'Inactive', tone: 'muted' };
   if (person.isLocked) return { label: 'Locked', tone: 'error' };
   if (!person.passwordSet) return { label: 'Pending', tone: 'navy' };
@@ -162,15 +164,42 @@ export function actionSystem(person: Pick<ManagedPerson, 'roles' | 'otherSystems
   return personSystems(person).find((s) => viewerAdmins(me, s)) ?? null;
 }
 
-/** Who does what: the 403 `SHARED_ACCOUNT` line, shown where a system admin can't reset sign in. */
-export const SHARED_RESET_NOTE = 'They use another system too. Ask a suite admin.';
+/** Who does what: the 403 `NOT_AN_ADMIN_ACCOUNT` line, where a suite admin can't act. */
+export const SYSTEM_ADMIN_HANDLES = 'Their system admin handles this.';
 
 /**
- * Who does what: a new temporary password or an unlock is the system admin's only for a person no
- * other system uses; a suite admin may for anyone. The server refuses the rest (`SHARED_ACCOUNT`).
+ * Who does what: an admin account holds the admin role in some system, or is a suite admin.
+ * Unknown (false) until the systems catalog is read.
  */
-export function canResetSignIn(person: Pick<ManagedPerson, 'roles' | 'otherSystems'>, me: AdminMe): boolean {
-  return me.suiteAdmin || personSystems(person).length <= 1;
+export function isAdminAccount(
+  person: Pick<PersonDetail, 'roles' | 'suiteAdmin'>,
+  catalog: CatalogSystem[] | null,
+): boolean {
+  if (person.suiteAdmin) return true;
+  return person.roles.some((r) =>
+    catalog?.find((s) => s.code === r.system)?.roles.some((role) => role.code === r.role && role.isSystemAdmin),
+  );
+}
+
+/**
+ * Who does what: a system admin acts on anyone of their system; a suite admin only on admin
+ * accounts (the server answers `NOT_AN_ADMIN_ACCOUNT` for everyone else).
+ */
+export function mayActOn(
+  person: Pick<PersonDetail, 'roles' | 'suiteAdmin'>,
+  me: AdminMe,
+  catalog: CatalogSystem[] | null,
+): boolean {
+  return !me.suiteAdmin || isAdminAccount(person, catalog);
+}
+
+/**
+ * Who does what: the system this viewer took the person off ("No access to <system>"), where
+ * Reactivate gives their roles back; null when there is none.
+ */
+export function offSystem(person: Pick<ManagedPerson, 'offIn'>, me: AdminMe): SystemCode | null {
+  if (me.suiteAdmin) return null;
+  return SYSTEMS.find((s) => (person.offIn ?? []).includes(s) && me.adminOf.includes(s)) ?? null;
 }
 
 /** Who does what: adding people and giving or changing roles is the system admin's, never a suite admin's. */
@@ -213,6 +242,9 @@ export function subLine(
   const systems = system ? [system] : viewerSystems(me);
   const labels = [...new Set(systems.flatMap((s) => roleLabels(person, s, catalog)))];
   if (labels.length > 0) return labels.join(', ');
+  // Who does what: taken off this viewer's system only
+  const off = (person.offIn ?? []).filter((s) => systems.includes(s));
+  if (off.length > 0) return `No access to ${orList(off)}`;
   return personSystems(person).length > 0 ? 'No role in your systems' : 'No access to any system';
 }
 

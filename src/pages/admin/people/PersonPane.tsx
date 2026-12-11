@@ -153,7 +153,7 @@ export function PersonPane({
           <PersonHeader
             person={load.person}
             catalog={catalog}
-            actions={<PersonHeaderActions person={load.person} me={me} actions={actions} />}
+            actions={<PersonHeaderActions person={load.person} me={me} catalog={catalog} actions={actions} />}
           >
             <TabsList aria-label="Person sections" className="-mb-px h-11 gap-5">
               <TabsTrigger value="overview">Overview</TabsTrigger>

@@ -5,7 +5,9 @@ import {
   activityFilters,
   accessRows,
   canGiveAccess,
-  canResetSignIn,
+  isAdminAccount,
+  mayActOn,
+  offSystem,
   accessSummary,
   actionSystem,
   filterChoices,
@@ -511,10 +513,22 @@ describe('the Access tab rows (AC-12)', () => {
 });
 
 describe('who does what', () => {
-  it('lets a system admin reset sign in only for a person no other system uses', () => {
-    expect(canResetSignIn(detail({ roles: [{ role: 'MECHANIC', system: 'VRMS' }], otherSystems: [] }), vrmsOnly)).toBe(true);
-    expect(canResetSignIn(detail({ roles: [{ role: 'MECHANIC', system: 'VRMS' }], otherSystems: ['BMS'] }), vrmsOnly)).toBe(false);
-    expect(canResetSignIn(detail({ roles: [{ role: 'MECHANIC', system: 'VRMS' }], otherSystems: ['BMS'] }), suite)).toBe(true);
+  it('lets a suite admin act only on admin accounts, a system admin on anyone of theirs', () => {
+    const mechanic = detail({ roles: [{ role: 'MECHANIC', system: 'VRMS' }], otherSystems: ['BMS'] });
+    const admin = detail({ roles: [{ role: 'ADMIN', system: 'VRMS' }] });
+    expect(isAdminAccount(mechanic, catalog)).toBe(false);
+    expect(isAdminAccount(admin, catalog)).toBe(true);
+    expect(isAdminAccount(admin, null)).toBe(false);
+    expect(mayActOn(mechanic, vrmsOnly, catalog)).toBe(true);
+    expect(mayActOn(mechanic, suite, catalog)).toBe(false);
+    expect(mayActOn(admin, suite, catalog)).toBe(true);
+  });
+
+  it('finds the system this admin took the person off, for Reactivate', () => {
+    const off = detail({ roles: [], otherSystems: ['BMS'], offIn: ['VRMS'] });
+    expect(offSystem(off, vrmsOnly)).toBe('VRMS');
+    expect(offSystem(off, suite)).toBeNull();
+    expect(offSystem(detail({ roles: [{ role: 'MECHANIC', system: 'VRMS' }] }), vrmsOnly)).toBeNull();
   });
 
   it('gives Add user and Give access to system admins only', () => {

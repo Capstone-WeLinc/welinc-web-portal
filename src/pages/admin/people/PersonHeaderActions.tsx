@@ -34,6 +34,7 @@ import {
   setPersonActive,
   unlockPerson,
   updatePerson,
+  type CatalogSystem,
   type PersonDetail,
 } from '@/lib/adminApi';
 import { notifyError, notifySuccess } from '@/lib/notify';
@@ -44,11 +45,12 @@ import type { PersonActions } from './personActions';
 import { useAsync } from '../useAsync';
 import {
   actionSystem,
-  canResetSignIn,
   isPending,
+  mayActOn,
+  offSystem,
   orList,
   personSystems,
-  SHARED_RESET_NOTE,
+  SYSTEM_ADMIN_HANDLES,
   sessionsEndedMessage,
   viewerAdmins,
 } from './peopleRules';
@@ -63,22 +65,28 @@ type Confirm = null | 'deactivate' | 'delete' | 'sessions' | 'remove';
 export function PersonHeaderActions({
   person,
   me,
+  catalog,
   actions,
 }: {
   person: PersonDetail;
   me: AdminMe;
+  /** The systems catalog: which roles are a system's admin role (who does what). */
+  catalog: CatalogSystem[] | null;
   actions: PersonActions;
 }) {
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const self = person.id === me.user.id;
-  const system = actionSystem(person, me);
+  // Who does what: a suite admin acts only on admin accounts; a system admin on their people
+  const mayAct = mayActOn(person, me, catalog);
+  const off = offSystem(person, me);
+  const system = mayAct ? actionSystem(person, me) : null;
   const pending = isPending(person);
   // End all sessions has nothing to do for a person who is signed in nowhere: read who is, and
   // read again after each action here
   const [settledCount, setSettledCount] = useState(0);
-  const canEndSessions = !!system && !self && person.isActive && !person.deletedAt;
+  const canEndSessions = !!system && !self && person.isActive && !person.deletedAt && !off;
   const { state: sessionsState } = useAsync(`${person.id}|${system ?? ''}|${settledCount}`, () =>
     canEndSessions && system ? listPersonSessions(person.id, system) : Promise.resolve(null),
   );
@@ -104,7 +112,7 @@ export function PersonHeaderActions({
 
   // AC-17: a deleted account shows Restore (suite admins only) and nothing else
   if (person.deletedAt) {
-    if (!me.suiteAdmin) return null;
+    if (!me.suiteAdmin || !mayAct) return null;
     return (
       <Button
         loading={busy}
@@ -124,12 +132,12 @@ export function PersonHeaderActions({
 
   // AC-8: a system admin can't delete an account shared with a system they don't admin
   const sharedWith = me.suiteAdmin ? [] : personSystems(person).filter((s) => !viewerAdmins(me, s));
-  const canDelete = !self && !person.suiteAdmin;
-  // Who does what: a system admin resets sign in only for a person no other system uses; the
-  // whole account's status and removing every access are the suite admin's
-  const canReset = canResetSignIn(person, me);
-  const canSetStatus = me.suiteAdmin && !self && !person.suiteAdmin;
-  const canRemoveAll = me.suiteAdmin && !self && !person.suiteAdmin && personSystems(person).length > 0;
+  const canDelete = mayAct && !self && !person.suiteAdmin;
+  const canSetStatus = !self && !person.suiteAdmin;
+  const canRemoveAll = me.suiteAdmin && mayAct && !self && !person.suiteAdmin && personSystems(person).length > 0;
+  // Who does what: a system admin's Deactivate of a person another system also uses takes them
+  // off this system only
+  const offOnly = !me.suiteAdmin && personSystems(person).length > 1;
   const sendCode = (s: SystemCode) =>
     run(
       () => sendResetCode(person.id, s),
@@ -137,15 +145,34 @@ export function PersonHeaderActions({
       "We couldn't send a new temporary password.",
     );
 
+  // Who does what: a person this viewer took off their system: Reactivate gives the roles back
+  if (off && !system) {
+    return (
+      <Button
+        loading={busy}
+        onClick={() =>
+          void run(
+            () => setPersonActive(person.id, off, true),
+            `${person.name} has their ${off} access back.`,
+            "We couldn't reactivate this person.",
+          )
+        }
+      >
+        <Power aria-hidden="true" />
+        Reactivate in {off}
+      </Button>
+    );
+  }
+
   return (
     <div className="flex flex-wrap gap-2">
-      {system && pending && canReset && (
+      {system && pending && (
         <Button loading={busy} onClick={() => void sendCode(system)}>
           <Send aria-hidden="true" />
           Send new one
         </Button>
       )}
-      {system && person.isLocked && canReset && (
+      {system && person.isLocked && (
         <Button
           loading={busy}
           onClick={() =>
@@ -169,12 +196,9 @@ export function PersonHeaderActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
           {system && person.isActive && (
-            <DropdownMenuItem disabled={!canReset} onSelect={() => void sendCode(system)} className="flex-wrap">
+            <DropdownMenuItem onSelect={() => void sendCode(system)}>
               <KeyRound aria-hidden="true" />
               Send new temporary password
-              {!canReset && (
-                <span className="basis-full pl-6 text-caption font-normal text-muted-foreground">{SHARED_RESET_NOTE}</span>
-              )}
             </DropdownMenuItem>
           )}
           {system && !self && person.isActive && (
@@ -225,7 +249,7 @@ export function PersonHeaderActions({
             </>
           )}
           {!system && !canDelete && (
-            <DropdownMenuItem disabled>No actions for this account</DropdownMenuItem>
+            <DropdownMenuItem disabled>{mayAct ? 'No actions for this account' : SYSTEM_ADMIN_HANDLES}</DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -248,7 +272,9 @@ export function PersonHeaderActions({
           onOpenChange={(open) => !open && setConfirm(null)}
           title={`Deactivate ${person.name}?`}
           body={
-            personSystems(person).length > 1
+            offOnly
+              ? `They lose their ${system} roles and can't open ${system} until you reactivate them. ${orList(personSystems(person).filter((s) => s !== system))} stays as it is.`
+              : personSystems(person).length > 1
               ? `They are signed out at once and can't sign in to any system (${personSystems(person).join(', ')}) until someone reactivates them.`
               : 'They’re signed out now and can’t sign in until reactivated. Their open work gets flagged for reassignment.'
           }
@@ -257,7 +283,7 @@ export function PersonHeaderActions({
           onConfirm={() =>
             run(
               () => setPersonActive(person.id, system, false),
-              `${person.name} is deactivated.`,
+              offOnly ? `${person.name} has no access to ${system} now.` : `${person.name} is deactivated.`,
               "We couldn't deactivate this account.",
             )
           }
