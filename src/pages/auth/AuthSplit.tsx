@@ -23,9 +23,9 @@ export const splitInput =
 export const splitButton =
   'h-12.5 w-full rounded-xl bg-highlight text-group font-bold text-highlight-foreground hover:bg-commit-hover max-sm:h-12.5';
 
-/** A code box (board `R32Forgot2`): 52 by 58 on wider screens, the active one with a light edge and a soft ring. */
+/** A code box (board `R32Forgot2`): 58 high, the six boxes sharing the width of the button below, the active one with a light edge and a soft ring. */
 export const splitCodeSlot =
-  'signin-field shadow-field-inset h-14.5 w-11 rounded-lg font-sans text-heading font-bold tabular-nums first:rounded-lg first:border last:rounded-lg sm:w-13 md:h-14.5 md:w-13 data-[active=true]:ring-4 data-[active=true]:ring-primary/15';
+  'signin-field shadow-field-inset h-14.5 min-w-0 flex-1 rounded-lg font-sans text-heading font-bold tabular-nums first:rounded-lg first:border last:rounded-lg md:h-14.5 data-[active=true]:ring-4 data-[active=true]:ring-primary/15';
 
 /** The copy beside the panel, on large screens (AC-13). */
 function CopySide({ copyRef }: { copyRef: RefObject<HTMLDivElement | null> }) {
