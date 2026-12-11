@@ -489,15 +489,6 @@ describe('the Access tab rows (AC-12)', () => {
     ]);
   });
 
-  it('shows a temporary role without Change role, carrying its end', () => {
-    const p = detail({ roles: [{ role: 'OPERATIONS', system: 'BMS', temporaryUntil: '2026-11-24T08:00:00.000Z' }] });
-    expect(held(accessRows(p, suite, catalog), 'BMS')).toMatchObject({
-      kind: 'held',
-      action: 'temporary',
-      temporaryUntil: '2026-11-24T08:00:00.000Z',
-    });
-  });
-
   it('hides Change role on your own page', () => {
     const rows = accessRows(detail({ id: 'me' }), vrmsAndVmms, catalog);
     expect(held(rows, 'VRMS')).toMatchObject({ kind: 'held', action: 'none' });

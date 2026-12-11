@@ -264,8 +264,8 @@ export type AccessRow =
       roles: string[];
       roleCodes: string[];
       temporaryUntil: string | null;
-      /** What the row offers: Change role, the temporary note, or nothing (self, a suite admin). */
-      action: 'change' | 'temporary' | 'none';
+      /** What the row offers: Change role, or nothing (self, a suite admin). */
+      action: 'change' | 'none';
     }
   | { kind: 'missing'; system: SystemCode; canGive: boolean }
   | { kind: 'readonly'; system: SystemCode; roles: string[] };
@@ -273,7 +273,7 @@ export type AccessRow =
 /**
  * AC-12: the Access tab's rows in VRMS, VMMS, BMS order. A suite admin sees all three systems; a
  * system admin sees their own plus the person's other systems. Rows the viewer admins can be
- * changed (not on your own page, a temporary role or a suite admin); the others are read only.
+ * changed (not on your own page or a suite admin); the others are read only.
  */
 export function accessRows(
   person: Pick<PersonDetail, 'id' | 'roles' | 'otherSystems' | 'suiteAdmin'>,
@@ -295,7 +295,7 @@ export function accessRows(
       roles,
       roleCodes: person.roles.filter((r) => r.system === system).map((r) => r.role),
       temporaryUntil,
-      action: self || person.suiteAdmin ? 'none' : temporaryUntil ? 'temporary' : 'change',
+      action: self || person.suiteAdmin ? 'none' : 'change',
     };
   });
 }

@@ -105,14 +105,6 @@ describe('the rows (AC-12)', () => {
     expect(onGiveAccess).toHaveBeenCalledWith('VMMS');
   });
 
-  it('shows a temporary role with its end and a link, and no Change role', () => {
-    renderTab(person({ roles: [{ role: 'OPERATIONS', system: 'BMS', temporaryUntil: '2026-11-23T17:32:00.000Z' }] }), me({ suiteAdmin: true, adminOf: [] }));
-    const row = rowOf('BMS');
-    expect(within(row).getByText('Until Nov 24 01:32')).toBeInTheDocument();
-    expect(within(row).getByRole('link', { name: 'Temporary access' })).toHaveAttribute('href', '/admin/temporary-access');
-    expect(within(row).queryByRole('button', { name: 'Change role' })).not.toBeInTheDocument();
-  });
-
   it('says a person with no role has no access and gives a suite admin Give access on all three', () => {
     renderTab(person({ roles: [], otherSystems: [] }), me({ suiteAdmin: true, adminOf: [] }));
     expect(screen.getByText('No access to VRMS, VMMS or BMS.')).toBeInTheDocument();

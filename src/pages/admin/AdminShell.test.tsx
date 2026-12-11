@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { History, KeyRound } from 'lucide-react';
+import { History } from 'lucide-react';
 import type { AdminMe } from '@/lib/admin';
 import { holdCutoffs } from '@/lib/sessionWatch/watch';
 import { AdminShell } from './AdminShell';
@@ -59,10 +59,11 @@ describe('the Suite management frame', () => {
     expect(screen.queryByRole('link', { name: /Deletion requests/ })).not.toBeInTheDocument();
   });
 
-  it('keeps the KeyRound and History icons the Shell20 boards use', () => {
+  it('keeps the History icon the Shell20 boards use, and has no Temporary access view', () => {
     const icon = (path: string) => viewsFor(me()).find((view) => view.path === path)?.icon;
 
-    expect(icon('temporary-access')).toBe(KeyRound);
     expect(icon('activity')).toBe(History);
+    renderShell(me({ suiteAdmin: true, adminOf: [] }));
+    expect(screen.queryByRole('link', { name: /Temporary access/ })).not.toBeInTheDocument();
   });
 });

@@ -22,14 +22,13 @@ The portal's admin screens from suite spec 0013. They talk only to welinc-auth's
 | `people/` | Suite spec 0017 (board `People8`): `PeoplePage` (the list beside the whole person; `/admin/people/new` opens `AddPersonDialog` over it), `PeopleListPane` (groups, sorts, search, filters), `PeopleFilter` (the Filter popover, suite spec 0019 AC-21) with its pure rules in `filterRules.ts` (tested), `PersonPane` and `PersonTabs` (header, facts, Overview, Access, Signed in devices, Activity), `AccessTab`, `PersonHeaderActions`, and the pure rules in `peopleRules.ts` (tested) |
 | `permissions/` | `matrixDraft.ts` only: the draft rules (cells keyed `role|key`, tested) the Roles page uses |
 | `roles/` | Suite spec 0018 child 0001 (board `Roles9`): `RolesPage` (route `/admin/roles/:system/:role`, data, the stored draft per system, save and conflicts), `RoleList`, `RoleDetail` (header, facts, tabs), `PermissionGroups` (folds, Find a permission), `RolePeople` and `AddPeopleDialog`, `RoleHistory`, `RoleReviewDialog` (RC), `CustomRoleDialogs` (New role, Duplicate, Rename, Edit description and Delete role for VRMS custom roles, child 0002), `downloadRolesCsv.ts`, and the pure rules in `rolesRules.ts` (tested). `/admin/permissions` redirects here |
-| `temporary/` | `TemporaryAccessView`, `TemporaryAccessDialog`, and `TemporaryAccessBanner.tsx` (the band on Overview and Temporary access, plus `TemporaryAccessChip` for the other views) |
 | `suite/SuiteAdminsView.tsx`, `overview/OverviewView.tsx`, `activity/` | Suite admins add and remove, the suite report (deleted accounts link to People, Deleted), the activity feed |
 
 ## Conventions
 
 - Every admin call goes through `withStepUp` (`lib/admin.ts`): on 403 `ADMIN_CODE_REQUIRED` it opens the one `StepUpDialog` (a shared promise, so parallel calls ask once) and retries once. A new call in `adminApi.ts` must be wrapped too.
-- Writes the server may want a password for use `withReauth` (`adminApi.ts`): on `REAUTH_REQUIRED` it opens `ReauthDialog` and retries once with the token. Dialogs that always ask for the password (suite admin add and remove, temporary access) call `verifyPassword` themselves and send `reauthToken` in the body.
-- Reason rules match the server: `reasonProblem` (10 to 500) for suite admin and temporary access reasons; the matrix note is 5 to 500, and the matrix note is required only when a cell is taken away (`matrixDraft.ts`).
+- Writes the server may want a password for use `withReauth` (`adminApi.ts`): on `REAUTH_REQUIRED` it opens `ReauthDialog` and retries once with the token. Dialogs that always ask for the password (suite admin add and remove) call `verifyPassword` themselves and send `reauthToken` in the body.
+- Reason rules match the server: `reasonProblem` (10 to 500) for suite admin reasons; the matrix note is 5 to 500, and the matrix note is required only when a cell is taken away (`matrixDraft.ts`).
 - `useAsync` reloads only on a key change and never sets state in an effect: put every input plus a retry counter in the key.
 - Confirms are `AlertDialog`s whose action calls `preventDefault`, stays open and blocks close while busy; destructive actions use the destructive variant. Results go to sonner toasts with `errorMessage(error, fallback)`.
 - Every view filter is a `Segmented` control inside a `Toolbar` (hidden when empty). The system filter is always `SystemSwitcher`: "All systems" first only with `allowAll`, and nothing at all when there is one system to pick. A second filter that isn't a system (People's status) is a select, so it never looks like another switcher.
@@ -37,7 +36,7 @@ The portal's admin screens from suite spec 0013. They talk only to welinc-auth's
 - The person page never depends on a picked system: every system is a row on the Access tab (read only for a system the viewer doesn't admin), and an action sends the system from `actionSystem` in `peopleRules.ts`.
 - Suite admin versus system admin changes what shows (suite only views, the `All` switcher, matrix editing); the server still enforces every rule, so hiding is never the only check.
 - The roles draft holds only flipped cells, one per system, stored through `useDraft`; a save sends `version`, and every read after a save or a `MATRIX_STALE` answer runs `checkDraft`, which keeps only the entries whose `from` still matches the server.
-- Password check codes (`WRONG_PASSWORD`, `ACCOUNT_LOCKED`, `RATE_LIMITED`) get their messages in `reauthFailure` (`lib/adminErrors.ts`); view specific codes (`MATRIX_STALE`, `GRANT_ACTIVE`, `ACCOUNT_EXISTS`, the suite admin 409s) are handled in their view. `ACCOUNT_LOCKED` clears the password field.
+- Password check codes (`WRONG_PASSWORD`, `ACCOUNT_LOCKED`, `RATE_LIMITED`) get their messages in `reauthFailure` (`lib/adminErrors.ts`); view specific codes (`MATRIX_STALE`, `ACCOUNT_EXISTS`, the suite admin 409s) are handled in their view. `ACCOUNT_LOCKED` clears the password field.
 
 ## Gotchas
 

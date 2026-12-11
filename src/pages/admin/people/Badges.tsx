@@ -20,11 +20,6 @@ export function DeletedBadge() {
   return <Badge variant="destructive">Deleted account</Badge>;
 }
 
-/** AC-23: a role that ends on its own (temporary access, AC-11). */
-export function TemporaryBadge({ until }: { until: string }) {
-  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Manila' }).format(new Date(until));
-  return <Badge variant="secondary">Temporary until {time}</Badge>;
-}
 
 export function SuiteAdminBadge() {
   return <Badge variant="default">Suite admin</Badge>;
