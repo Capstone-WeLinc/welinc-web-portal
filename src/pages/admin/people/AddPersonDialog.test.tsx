@@ -186,7 +186,7 @@ describe('Add a user (AC-22, AC-23)', () => {
     api.checkEmail.mockResolvedValue({ status: 'existing', name: 'Ramon Garcia', picture: null, systems: ['VMMS'] });
     renderDialog({});
     await fill(email(), 'vmms.chief@welinc.com');
-    expect(await within(dialog()).findByText('Ramon Garcia already has an account')).toBeInTheDocument();
+    expect(await within(dialog()).findByText('vmms.chief@welinc.com already has a WeLinc account')).toBeInTheDocument();
     expect(within(dialog()).getByRole('img', { name: 'Has an account' })).toBeInTheDocument();
     expect(within(dialog()).getByRole('heading', { name: 'Give access' })).toBeInTheDocument();
     expect(within(dialog()).queryByLabelText('Full name')).not.toBeInTheDocument();

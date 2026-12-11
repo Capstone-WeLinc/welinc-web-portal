@@ -105,10 +105,15 @@ describe('the rows (AC-12)', () => {
     expect(onGiveAccess).toHaveBeenCalledWith('VMMS');
   });
 
-  it('says a person with no role has no access and gives a suite admin Give access on all three', () => {
+  it('says a person with no role has no access, and gives a suite admin no Give access', () => {
     renderTab(person({ roles: [], otherSystems: [] }), me({ suiteAdmin: true, adminOf: [] }));
     expect(screen.getByText('No access to VRMS, VMMS or BMS.')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Give access' })).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: 'Give access' })).not.toBeInTheDocument();
+  });
+
+  it('gives a suite admin no Change role: roles are the system admin\'s', () => {
+    renderTab(person({ roles: [{ role: 'MECHANIC', system: 'VRMS' }] }), me({ suiteAdmin: true, adminOf: [] }));
+    expect(screen.queryByRole('button', { name: 'Change role' })).not.toBeInTheDocument();
   });
 
   it('hides Change role and Give access on a suite admin', () => {

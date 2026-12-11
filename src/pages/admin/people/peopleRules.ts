@@ -162,6 +162,22 @@ export function actionSystem(person: Pick<ManagedPerson, 'roles' | 'otherSystems
   return personSystems(person).find((s) => viewerAdmins(me, s)) ?? null;
 }
 
+/** Who does what: the 403 `SHARED_ACCOUNT` line, shown where a system admin can't reset sign in. */
+export const SHARED_RESET_NOTE = 'They use another system too. Ask a suite admin.';
+
+/**
+ * Who does what: a new temporary password or an unlock is the system admin's only for a person no
+ * other system uses; a suite admin may for anyone. The server refuses the rest (`SHARED_ACCOUNT`).
+ */
+export function canResetSignIn(person: Pick<ManagedPerson, 'roles' | 'otherSystems'>, me: AdminMe): boolean {
+  return me.suiteAdmin || personSystems(person).length <= 1;
+}
+
+/** Who does what: adding people and giving or changing roles is the system admin's, never a suite admin's. */
+export function canGiveAccess(me: AdminMe): boolean {
+  return !me.suiteAdmin;
+}
+
 /** "just now", "5 minutes ago", "3 hours ago", "yesterday", "4 days ago", then the date. */
 export function relativeTime(iso: string, now = Date.now()): string {
   const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000);
@@ -272,8 +288,8 @@ export type AccessRow =
 
 /**
  * AC-12: the Access tab's rows in VRMS, VMMS, BMS order. A suite admin sees all three systems; a
- * system admin sees their own plus the person's other systems. Rows the viewer admins can be
- * changed (not on your own page or a suite admin); the others are read only.
+ * system admin sees their own plus the person's other systems. Rows a system admin admins can be
+ * changed (not on your own page or a suite admin); a suite admin only reads.
  */
 export function accessRows(
   person: Pick<PersonDetail, 'id' | 'roles' | 'otherSystems' | 'suiteAdmin'>,
@@ -284,7 +300,7 @@ export function accessRows(
   const self = person.id === me.user.id;
   return SYSTEMS.filter((s) => holds.includes(s) || viewerAdmins(me, s)).map((system): AccessRow => {
     if (!holds.includes(system)) {
-      return { kind: 'missing', system, canGive: !person.suiteAdmin && !self };
+      return { kind: 'missing', system, canGive: canGiveAccess(me) && !person.suiteAdmin && !self };
     }
     const roles = roleLabels(person, system, catalog);
     if (!viewerAdmins(me, system)) return { kind: 'readonly', system, roles };
@@ -295,7 +311,8 @@ export function accessRows(
       roles,
       roleCodes: person.roles.filter((r) => r.system === system).map((r) => r.role),
       temporaryUntil,
-      action: self || person.suiteAdmin ? 'none' : 'change',
+      // Who does what: a suite admin reads roles; the system's own admin changes them
+      action: self || person.suiteAdmin || me.suiteAdmin ? 'none' : 'change',
     };
   });
 }

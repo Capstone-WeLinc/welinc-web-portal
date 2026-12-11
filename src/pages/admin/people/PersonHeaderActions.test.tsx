@@ -45,10 +45,8 @@ const person = (over: Partial<PersonDetail> = {}): PersonDetail => ({
   lockedAt: null,
   createdAt: '2026-11-14T07:15:00.000Z',
   updatedAt: '2026-11-14T07:15:00.000Z',
-  roles: [
-    { role: 'MECHANIC', system: 'VRMS' },
-    { role: 'MECHANIC', system: 'VMMS' },
-  ],
+  // One system only: a system admin resets sign in only for a person no other system uses
+  roles: [{ role: 'MECHANIC', system: 'VRMS' }],
   otherSystems: [],
   lastSignedInAt: null,
   pendingDeletion: false,
@@ -109,12 +107,38 @@ describe('buttons by status (AC-8)', () => {
 describe('the more actions menu (AC-8)', () => {
   it('lists every action for an active person in someone else\'s systems', async () => {
     render(<PersonHeaderActions person={person()} me={me()} actions={actions()} />);
-    expect(await openMenu()).toEqual(['Send new temporary password', 'End all sessions', 'Deactivate', 'Delete account']);
+    expect(await openMenu()).toEqual(['Send new temporary password', 'End all sessions', 'Delete account']);
   });
 
-  it('offers Reactivate for an inactive person and no code or session actions', async () => {
+  it('gives a suite admin Deactivate and Remove from all systems', async () => {
+    render(<PersonHeaderActions person={person()} me={me({ suiteAdmin: true, adminOf: [] })} actions={actions()} />);
+    expect(await openMenu()).toEqual([
+      'Send new temporary password',
+      'End all sessions',
+      'Deactivate',
+      'Remove from all systems',
+      'Delete account',
+    ]);
+  });
+
+  it('offers a suite admin Reactivate for an inactive person and no code or session actions', async () => {
+    render(<PersonHeaderActions person={person({ isActive: false })} me={me({ suiteAdmin: true, adminOf: [] })} actions={actions()} />);
+    expect(await openMenu()).toEqual(['Reactivate', 'Remove from all systems', 'Delete account']);
+  });
+
+  it('gives a system admin no Reactivate: the whole account is the suite admin\'s', async () => {
     render(<PersonHeaderActions person={person({ isActive: false })} me={me()} actions={actions()} />);
-    expect(await openMenu()).toEqual(['Reactivate', 'Delete account']);
+    expect(await openMenu()).toEqual(['Delete account']);
+  });
+
+  it('disables Send new temporary password for a person another system uses, saying who to ask', async () => {
+    const shared = person({ roles: [{ role: 'MECHANIC', system: 'VRMS' }, { role: 'MECHANIC', system: 'VMMS' }], isLocked: true });
+    render(<PersonHeaderActions person={shared} me={me()} actions={actions()} />);
+    expect(screen.queryByRole('button', { name: 'Unlock account' })).not.toBeInTheDocument();
+    await openMenu();
+    const send = screen.getByRole('menuitem', { name: /Send new temporary password/ });
+    expect(send).toHaveAttribute('aria-disabled', 'true');
+    expect(send).toHaveTextContent('They use another system too. Ask a suite admin.');
   });
 
   it('hides End all sessions, Deactivate and Delete on your own page', async () => {

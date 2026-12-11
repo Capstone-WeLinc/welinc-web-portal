@@ -232,7 +232,7 @@ function AddUserForm({
             {errors.email ?? (!typing && typed && !valid ? 'Enter the whole email, like name@example.com.' : '')}
           </p>
           {known && result && (
-            <KnownCard result={result} system={system} onOpen={status === 'in-system' ? () => void openExisting() : undefined} />
+            <KnownCard result={result} email={typed} system={system} onOpen={status === 'in-system' ? () => void openExisting() : undefined} />
           )}
         </div>
 
@@ -460,7 +460,17 @@ function EmailIcon({ state }: { state: IconState }) {
 }
 
 /** The card under the email when it has an account. */
-function KnownCard({ result, system, onOpen }: { result: EmailCheck; system: SystemCode; onOpen?: () => void }) {
+function KnownCard({
+  result,
+  email,
+  system,
+  onOpen,
+}: {
+  result: EmailCheck;
+  email: string;
+  system: SystemCode;
+  onOpen?: () => void;
+}) {
   const name = result.name ?? 'This person';
   const others = (result.systems ?? []).filter((s) => s !== system);
   const line =
@@ -473,8 +483,11 @@ function KnownCard({ result, system, onOpen }: { result: EmailCheck; system: Sys
         : result.status === 'suite-admin'
           ? 'This is a suite admin. Suite admins can’t take a system role.'
           : 'This account is turned off or deleted, so it can’t be added here.';
+  // Who does what: an account from another system shows only its email, as plain text
   const title =
-    result.status === 'existing' || result.status === 'in-system'
+    result.status === 'existing'
+      ? `${email} already has a WeLinc account`
+      : result.status === 'in-system'
       ? `${name} already has an account`
       : result.status === 'suite-admin'
         ? 'A suite admin'

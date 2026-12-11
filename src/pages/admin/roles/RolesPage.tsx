@@ -358,7 +358,7 @@ function SystemRoles({
               tab={tab}
               onTab={setTab}
               peopleVersion={peopleVersion}
-              onAddPeople={() => setAdding(true)}
+              onAddPeople={data.canEdit ? () => setAdding(true) : undefined}
             />
           </div>
         )}

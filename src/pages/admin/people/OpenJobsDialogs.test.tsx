@@ -111,7 +111,8 @@ beforeEach(() => {
 });
 
 async function openDeactivate() {
-  render(<PersonHeaderActions person={person()} me={me()} actions={actions()} />);
+  // Who does what: Deactivate is the suite admin's
+  render(<PersonHeaderActions person={person()} me={me({ suiteAdmin: true, adminOf: [] })} actions={actions()} />);
   await userEvent.click(screen.getByRole('button', { name: 'More account actions' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: /Deactivate/ }));
   return screen.findByRole('alertdialog');

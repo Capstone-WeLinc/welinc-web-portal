@@ -63,8 +63,8 @@ export function roleHelp(role: RoleSummary, data: RolesData): string {
     ? `Comes with ${data.system}. You can change its permissions, not delete it.`
     : data.system === 'VRMS'
       ? // Child 0002, AC-31: the shared mobile app keeps Mechanic and Chief mechanic only
-        'Made by a suite admin. You can rename or delete it. Works in the browser. The mobile app is for Mechanics and Chief mechanics.'
-      : 'Made by a suite admin. You can rename or delete it.';
+        'A custom role. You can rename or delete it. Works in the browser. The mobile app is for Mechanics and Chief mechanics.'
+      : 'A custom role. You can rename or delete it.';
 }
 
 /**

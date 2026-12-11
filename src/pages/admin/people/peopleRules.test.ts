@@ -4,6 +4,8 @@ import type { CatalogSystem, ManagedPerson, PersonDetail } from '@/lib/adminApi'
 import {
   activityFilters,
   accessRows,
+  canGiveAccess,
+  canResetSignIn,
   accessSummary,
   actionSystem,
   filterChoices,
@@ -480,13 +482,14 @@ describe('the Access tab rows (AC-12)', () => {
     expect(accessRows(p, vrmsOnly, catalog).map((r) => r.system)).toEqual(['VRMS', 'BMS']);
   });
 
-  it('shows all three systems to a suite admin, with Give access on a person with no role', () => {
+  it('shows all three systems to a suite admin, read only: no Give access, no Change role', () => {
     const rows = accessRows(detail({ roles: [], otherSystems: [] }), suite, catalog);
     expect(rows).toEqual([
-      { kind: 'missing', system: 'VRMS', canGive: true },
-      { kind: 'missing', system: 'VMMS', canGive: true },
-      { kind: 'missing', system: 'BMS', canGive: true },
+      { kind: 'missing', system: 'VRMS', canGive: false },
+      { kind: 'missing', system: 'VMMS', canGive: false },
+      { kind: 'missing', system: 'BMS', canGive: false },
     ]);
+    expect(held(accessRows(detail(), suite, catalog), 'VRMS')).toMatchObject({ kind: 'held', action: 'none' });
   });
 
   it('hides Change role on your own page', () => {
@@ -504,6 +507,19 @@ describe('the Access tab rows (AC-12)', () => {
   it('does not offer Give access on your own page', () => {
     const p = detail({ id: 'me', roles: [{ role: 'ADMIN', system: 'VRMS' }] });
     expect(held(accessRows(p, vrmsAndVmms, catalog), 'VMMS')).toEqual({ kind: 'missing', system: 'VMMS', canGive: false });
+  });
+});
+
+describe('who does what', () => {
+  it('lets a system admin reset sign in only for a person no other system uses', () => {
+    expect(canResetSignIn(detail({ roles: [{ role: 'MECHANIC', system: 'VRMS' }], otherSystems: [] }), vrmsOnly)).toBe(true);
+    expect(canResetSignIn(detail({ roles: [{ role: 'MECHANIC', system: 'VRMS' }], otherSystems: ['BMS'] }), vrmsOnly)).toBe(false);
+    expect(canResetSignIn(detail({ roles: [{ role: 'MECHANIC', system: 'VRMS' }], otherSystems: ['BMS'] }), suite)).toBe(true);
+  });
+
+  it('gives Add user and Give access to system admins only', () => {
+    expect(canGiveAccess(vrmsOnly)).toBe(true);
+    expect(canGiveAccess(suite)).toBe(false);
   });
 });
 

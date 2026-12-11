@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { KeyRound, LockOpen, LogOut, MoreVertical, Power, RotateCcw, Send, Trash2 } from 'lucide-react';
+import { KeyRound, LockOpen, LogOut, MoreVertical, Power, RotateCcw, Send, Trash2, UserRoundX } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,6 +28,7 @@ import {
   listPersonSessions,
   errorMessage,
   ReauthCancelled,
+  removeAllAccess,
   restorePerson,
   sendResetCode,
   setPersonActive,
@@ -41,9 +42,18 @@ import { useOpenWorkCheck } from './useOpenWork';
 import { goesAnyway, type OpenWorkCheck } from './openWork';
 import type { PersonActions } from './personActions';
 import { useAsync } from '../useAsync';
-import { actionSystem, isPending, orList, personSystems, sessionsEndedMessage, viewerAdmins } from './peopleRules';
+import {
+  actionSystem,
+  canResetSignIn,
+  isPending,
+  orList,
+  personSystems,
+  SHARED_RESET_NOTE,
+  sessionsEndedMessage,
+  viewerAdmins,
+} from './peopleRules';
 
-type Confirm = null | 'deactivate' | 'delete' | 'sessions';
+type Confirm = null | 'deactivate' | 'delete' | 'sessions' | 'remove';
 
 /**
  * Suite spec 0017, AC-8, AC-16 (board `People8`): the header buttons by status, Edit details, and
@@ -115,6 +125,11 @@ export function PersonHeaderActions({
   // AC-8: a system admin can't delete an account shared with a system they don't admin
   const sharedWith = me.suiteAdmin ? [] : personSystems(person).filter((s) => !viewerAdmins(me, s));
   const canDelete = !self && !person.suiteAdmin;
+  // Who does what: a system admin resets sign in only for a person no other system uses; the
+  // whole account's status and removing every access are the suite admin's
+  const canReset = canResetSignIn(person, me);
+  const canSetStatus = me.suiteAdmin && !self && !person.suiteAdmin;
+  const canRemoveAll = me.suiteAdmin && !self && !person.suiteAdmin && personSystems(person).length > 0;
   const sendCode = (s: SystemCode) =>
     run(
       () => sendResetCode(person.id, s),
@@ -124,13 +139,13 @@ export function PersonHeaderActions({
 
   return (
     <div className="flex flex-wrap gap-2">
-      {system && pending && (
+      {system && pending && canReset && (
         <Button loading={busy} onClick={() => void sendCode(system)}>
           <Send aria-hidden="true" />
           Send new one
         </Button>
       )}
-      {system && person.isLocked && (
+      {system && person.isLocked && canReset && (
         <Button
           loading={busy}
           onClick={() =>
@@ -154,9 +169,12 @@ export function PersonHeaderActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
           {system && person.isActive && (
-            <DropdownMenuItem onSelect={() => void sendCode(system)}>
+            <DropdownMenuItem disabled={!canReset} onSelect={() => void sendCode(system)} className="flex-wrap">
               <KeyRound aria-hidden="true" />
               Send new temporary password
+              {!canReset && (
+                <span className="basis-full pl-6 text-caption font-normal text-muted-foreground">{SHARED_RESET_NOTE}</span>
+              )}
             </DropdownMenuItem>
           )}
           {system && !self && person.isActive && (
@@ -165,7 +183,7 @@ export function PersonHeaderActions({
               {noDevices ? 'End all sessions (no devices signed in)' : 'End all sessions'}
             </DropdownMenuItem>
           )}
-          {system && !self && !person.suiteAdmin && (
+          {system && canSetStatus && (
             <DropdownMenuItem
               onSelect={() =>
                 person.isActive
@@ -179,6 +197,12 @@ export function PersonHeaderActions({
             >
               <Power aria-hidden="true" />
               {person.isActive ? 'Deactivate' : 'Reactivate'}
+            </DropdownMenuItem>
+          )}
+          {canRemoveAll && (
+            <DropdownMenuItem onSelect={() => setConfirm('remove')}>
+              <UserRoundX aria-hidden="true" />
+              Remove from all systems
             </DropdownMenuItem>
           )}
           {canDelete && (
@@ -256,6 +280,24 @@ export function PersonHeaderActions({
               "We couldn't end the sessions.",
             );
           }}
+        />
+      )}
+      {canRemoveAll && (
+        <ConfirmAction
+          open={confirm === 'remove'}
+          onOpenChange={(open) => !open && setConfirm(null)}
+          title={`Remove ${person.name} from every system?`}
+          body={`They lose every role in ${personSystems(person).join(', ')} and are signed out at once. Their account stays, with no access, until a system admin gives it back.`}
+          action="Remove from all systems"
+          destructive
+          guard={{ personId: person.id, systems: personSystems(person), anyway: 'Remove anyway' }}
+          onConfirm={() =>
+            run(
+              () => removeAllAccess(person.id),
+              `${person.name} has no access to any system now.`,
+              "We couldn't remove this person's access.",
+            )
+          }
         />
       )}
       <ConfirmAction

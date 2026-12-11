@@ -331,6 +331,17 @@ export function sendResetCode(id: string, system: SystemCode): Promise<void> {
   });
 }
 
+/**
+ * Who does what: a suite admin removes a person from every system at once (all roles, every
+ * session), always with their password again. Answers the systems they left.
+ */
+export function removeAllAccess(id: string): Promise<{ id: string; systems: SystemCode[] }> {
+  return withReauth(
+    async (reauthToken) =>
+      (await api.post<{ id: string; systems: SystemCode[] }>(`/auth/admin/users/${id}/remove-access`, { reauthToken })).data,
+  );
+}
+
 export function listPersonSessions(id: string, system: SystemCode): Promise<SessionView[]> {
   return withStepUp(
     async () =>
