@@ -3,9 +3,9 @@ import type { ManagedPerson, PeopleStatus } from '@/lib/adminApi';
 /**
  * Suite spec 0013, AC-23: the badges a person row shows. The account status is the first that
  * applies (Inactive, Locked, Setup pending, Email not verified, Active), the same rule as the
- * VRMS Users page and welinc-auth's status filter; Pending deletion and Deleted sit beside it.
+ * VRMS Users page and welinc-auth's status filter; Deleted account sits beside it.
  */
-export type AccountStatus = Exclude<PeopleStatus, 'PENDING_DELETION'>;
+export type AccountStatus = Exclude<PeopleStatus, 'DELETED'>;
 
 export function accountStatus(person: Pick<ManagedPerson, 'isActive' | 'isLocked' | 'passwordSet' | 'emailVerified'>): AccountStatus {
   if (!person.isActive) return 'INACTIVE';
@@ -21,7 +21,7 @@ export const STATUS_LABELS: Record<PeopleStatus, string> = {
   EMAIL_NOT_VERIFIED: 'Email not verified',
   ACTIVE: 'Active',
   INACTIVE: 'Inactive',
-  PENDING_DELETION: 'Pending deletion',
+  DELETED: 'Deleted account',
 };
 
 /** The status filter choices, in the order the status is decided ("All" is none). */
@@ -31,7 +31,7 @@ export const STATUS_FILTERS: PeopleStatus[] = [
   'EMAIL_NOT_VERIFIED',
   'ACTIVE',
   'INACTIVE',
-  'PENDING_DELETION',
+  'DELETED',
 ];
 
 export function parseStatus(raw: string | null): PeopleStatus | undefined {

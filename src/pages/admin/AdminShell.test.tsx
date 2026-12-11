@@ -15,7 +15,6 @@ const me = (over: Partial<AdminMe> = {}): AdminMe => ({
   adminOf: [],
   codeRequired: false,
   codePassed: true,
-  pendingDeletionRequests: 3,
   ...over,
 });
 
@@ -55,12 +54,9 @@ describe('the Suite management frame', () => {
     expect(within(bar).getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('People');
   });
 
-  it('keeps the Deletion requests count, named for screen readers', () => {
+  it('has no Deletion requests view (a person deletes their own account at once)', () => {
     renderShell(me());
-    const link = screen.getAllByRole('link', { name: /Deletion requests/ })[0];
-
-    expect(link).toHaveTextContent('3');
-    expect(link).toHaveAccessibleName(/3 waiting for a decision/);
+    expect(screen.queryByRole('link', { name: /Deletion requests/ })).not.toBeInTheDocument();
   });
 
   it('keeps the KeyRound and History icons the Shell20 boards use', () => {

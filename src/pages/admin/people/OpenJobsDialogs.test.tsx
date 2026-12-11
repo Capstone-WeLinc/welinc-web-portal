@@ -3,8 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { AdminMe } from '@/lib/admin';
-import type { CatalogSystem, DeletionRequest, OpenWork, PersonDetail } from '@/lib/adminApi';
-import { DeletionRequestsView } from '../deletion/DeletionRequestsView';
+import type { CatalogSystem, OpenWork, PersonDetail } from '@/lib/adminApi';
 import { AccessTab } from './AccessTab';
 import { PersonHeaderActions } from './PersonHeaderActions';
 
@@ -14,8 +13,6 @@ const api = vi.hoisted(() => ({
   setPersonActive: vi.fn(),
   deletePerson: vi.fn(),
   updatePerson: vi.fn(),
-  pendingDeletions: vi.fn(),
-  approveDeletion: vi.fn(),
 }));
 const notify = vi.hoisted(() => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
 
@@ -24,8 +21,7 @@ vi.mock('@/lib/adminApi', async (importOriginal) => ({ ...(await importOriginal<
 vi.mock('@/lib/notify', () => notify);
 
 // covers: suite spec 0021 AC-7 (checking, the waiting button, a fresh read per opening), AC-8 (the
-// list and "anyway"), AC-9 (failed), AC-10 (today's dialog), AC-11 (links), AC-15 (deletion
-// approvals), AC-16 (Remove from VRMS)
+// list and "anyway"), AC-9 (failed), AC-10 (today's dialog), AC-11 (links), AC-16 (Remove from VRMS)
 
 const me = (over: Partial<AdminMe> = {}): AdminMe => ({
   user: { id: 'me', name: 'Felicidad Roxas', email: 'multi.admin@welinc.com', picture: null },
@@ -238,88 +234,5 @@ describe('Remove from VRMS (AC-16)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(api.updatePerson).toHaveBeenCalledWith('p1', 'VRMS', { roleAssignments: [{ role: 'CHIEF_MECHANIC', system: 'VRMS' }] });
     expect(api.getOpenWork).not.toHaveBeenCalled();
-  });
-});
-
-describe('Approving a deletion request (AC-15)', () => {
-  const request = (over: Partial<DeletionRequest> = {}): DeletionRequest => ({
-    id: 'r1',
-    status: 'PENDING',
-    reason: 'Moving to another company',
-    requestedAt: '2026-12-01T01:00:00.000Z',
-    decidedAt: null,
-    decisionNote: null,
-    eraseAfter: null,
-    user: { id: 'p1', name: 'Alberto Santiago', email: 'alberto.santiago30@welinc.com', systems: ['VRMS', 'VMMS'] },
-    ...over,
-  });
-  const renderView = (rows: DeletionRequest[]) => {
-    api.pendingDeletions.mockResolvedValue({ data: rows, nextCursor: null });
-    render(
-      <MemoryRouter initialEntries={['/admin/deletion?system=VRMS']}>
-        <DeletionRequestsView me={me()} />
-      </MemoryRouter>,
-    );
-  };
-
-  it("checks the person's jobs, by the user id, and asks Approve anyway", async () => {
-    api.getOpenWork.mockResolvedValue(withJobs());
-    renderView([request()]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByRole('heading', { name: "Delete Alberto Santiago's account?" })).toBeInTheDocument();
-    expect(within(dialog).getByText('They have 2 open repair jobs.')).toBeInTheDocument();
-    expect(api.getOpenWork).toHaveBeenCalledWith('p1');
-    expect(api.approveDeletion).not.toHaveBeenCalled();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Approve anyway' }));
-    expect(api.approveDeletion).toHaveBeenCalledWith('r1', 'VRMS');
-  });
-
-  const askedTitle = "Delete Alberto Santiago's account?";
-
-  it('asks first with no open jobs: Cancel approves nothing', async () => {
-    api.getOpenWork.mockResolvedValue(noJobs);
-    renderView([request()]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByRole('heading', { name: askedTitle })).toBeInTheDocument();
-    expect(within(dialog).queryByText(/open repair job/)).not.toBeInTheDocument();
-    expect(api.approveDeletion).not.toHaveBeenCalled();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(api.approveDeletion).not.toHaveBeenCalled();
-  });
-
-  it('approves only on Delete account, with focus on Cancel and Escape closing', async () => {
-    api.getOpenWork.mockResolvedValue(noJobs);
-    api.approveDeletion.mockResolvedValue({});
-    renderView([request()]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(api.approveDeletion).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete account' }));
-    expect(api.approveDeletion).toHaveBeenCalledTimes(1);
-    expect(api.approveDeletion).toHaveBeenCalledWith('r1', 'VRMS');
-  });
-
-  it('asks first, with no read, when the request names no person', async () => {
-    renderView([request({ user: undefined })]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByRole('heading', { name: "Delete this person's account?" })).toBeInTheDocument();
-    expect(api.getOpenWork).not.toHaveBeenCalled();
-    expect(api.approveDeletion).not.toHaveBeenCalled();
-  });
-
-  it('asks Approve anyway when VRMS does not answer', async () => {
-    api.getOpenWork.mockResolvedValue(unavailable);
-    renderView([request()]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText("We couldn't check their open jobs.")).toBeInTheDocument();
   });
 });

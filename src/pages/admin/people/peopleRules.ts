@@ -95,21 +95,20 @@ export function orList(items: string[]): string {
 export type PillTone = 'error' | 'warning' | 'muted' | 'navy' | 'success';
 
 /**
- * AC-7: one pill, the first that applies: Deleted (with the restore date), Pending deletion,
+ * AC-7: one pill, the first that applies: Deleted account (with the restore date),
  * Inactive, Locked, Pending (setup pending), Active. Email not verified shows Active.
  */
 export function personPill(
-  person: Pick<ManagedPerson, 'isActive' | 'isLocked' | 'passwordSet' | 'pendingDeletion' | 'deletedAt'> & {
+  person: Pick<ManagedPerson, 'isActive' | 'isLocked' | 'passwordSet' | 'deletedAt'> & {
     restorableUntil?: string | null;
   },
 ): { label: string; tone: PillTone } {
   if (person.deletedAt) {
     return {
-      label: person.restorableUntil ? `Deleted, restorable until ${formatDate(person.restorableUntil)}` : 'Deleted',
+      label: person.restorableUntil ? `Deleted account, restorable until ${formatDate(person.restorableUntil)}` : 'Deleted account',
       tone: 'error',
     };
   }
-  if (person.pendingDeletion) return { label: 'Pending deletion', tone: 'warning' };
   if (!person.isActive) return { label: 'Inactive', tone: 'muted' };
   if (person.isLocked) return { label: 'Locked', tone: 'error' };
   if (!person.passwordSet) return { label: 'Pending', tone: 'navy' };
@@ -206,6 +205,15 @@ export function untilLabel(iso: string): string {
   return `Until ${formatDateTime(iso)}`;
 }
 
+/**
+ * The admin never sees the temporary password, only that it went out and how long it has left:
+ * "Sent, expires in 24 h", "Sent, expires in 40 min".
+ */
+export function temporaryPasswordLeft(expiresAt: string, now = Date.now()): string {
+  const minutes = Math.max(1, Math.ceil((new Date(expiresAt).getTime() - now) / 60_000));
+  return minutes >= 60 ? `Sent, expires in ${Math.round(minutes / 60)} h` : `Sent, expires in ${minutes} min`;
+}
+
 /** AC-11: the Sign in card's rows. */
 export function signInFacts(person: PersonDetail, now = Date.now()): { label: string; value: string; tone: 'ok' | 'bad' | 'note' }[] {
   const pending = person.isActive && !person.isLocked && !person.passwordSet;
@@ -217,8 +225,8 @@ export function signInFacts(person: PersonDetail, now = Date.now()): { label: st
     if (person.setupCodeExpiresAt) {
       const expired = new Date(person.setupCodeExpiresAt).getTime() <= now;
       rows.push({
-        label: 'Setup code',
-        value: expired ? 'Expired' : `Ends ${formatDateTime(person.setupCodeExpiresAt)}`,
+        label: 'Temporary password',
+        value: expired ? 'Expired' : temporaryPasswordLeft(person.setupCodeExpiresAt, now),
         tone: expired ? 'bad' : 'note',
       });
     }

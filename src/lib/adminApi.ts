@@ -47,7 +47,7 @@ export type ManagedPerson = {
   deletedAt?: string | null;
 };
 
-export type PeopleStatus = 'LOCKED' | 'SETUP_PENDING' | 'EMAIL_NOT_VERIFIED' | 'ACTIVE' | 'INACTIVE' | 'PENDING_DELETION';
+export type PeopleStatus = 'LOCKED' | 'SETUP_PENDING' | 'EMAIL_NOT_VERIFIED' | 'ACTIVE' | 'INACTIVE' | 'DELETED';
 
 /** Suite spec 0017, AC-5: the server puts each person in exactly one group. */
 export type PeopleGroup = 'attention' | 'active' | 'inactive';
@@ -102,27 +102,6 @@ export type EventView = {
 
 export type EventPage = { data: EventView[]; nextCursor: string | null };
 
-export type DeletionRequest = {
-  id: string;
-  status: string;
-  reason: string | null;
-  requestedAt: string;
-  decidedAt: string | null;
-  decisionNote: string | null;
-  eraseAfter: string | null;
-  user?: { id: string; name: string; email: string; systems: SystemCode[] };
-  /** Suite view only (AC-21). */
-  orphan?: boolean;
-};
-
-export type GraceItem = {
-  user: { id: string; name: string; email: string };
-  deletedAt: string;
-  eraseAfter: string;
-  requestId: string | null;
-  /** Suite view only (AC-21). */
-  orphan?: boolean;
-};
 
 /** A system, or null for the suite wide view (suite admins, AC-17). */
 export type Scope = SystemCode | null;
@@ -269,7 +248,7 @@ export function getOpenWork(id: string): Promise<OpenWork> {
 }
 
 /** Suite spec 0019, AC-21b: the People filter's status chips, in the order the facets answer. */
-export type FacetStatus = 'ATTENTION' | 'LOCKED' | 'SETUP_PENDING' | 'ACTIVE_GROUP' | 'INACTIVE';
+export type FacetStatus = 'ATTENTION' | 'LOCKED' | 'SETUP_PENDING' | 'ACTIVE_GROUP' | 'INACTIVE' | 'DELETED';
 
 export type PeopleFacets = {
   total: number;
@@ -403,7 +382,7 @@ export function restorePerson(id: string, system: Scope): Promise<ManagedPerson>
   );
 }
 
-// ---- activity and deletion requests ---------------------------------------------------------
+// ---- activity --------------------------------------------------------------------------------
 
 export function systemActivity(system: Scope, cursor?: string): Promise<EventPage> {
   return withStepUp(
@@ -412,48 +391,6 @@ export function systemActivity(system: Scope, cursor?: string): Promise<EventPag
   );
 }
 
-export function pendingDeletions(
-  system: Scope,
-  cursor?: string,
-): Promise<{ data: DeletionRequest[]; nextCursor: string | null }> {
-  return withStepUp(
-    async () =>
-      (
-        await api.get<{ data: DeletionRequest[]; nextCursor: string | null }>('/auth/admin/deletion-requests', {
-          params: { ...scoped(system), view: 'pending', cursor },
-        })
-      ).data,
-  );
-}
-
-export function graceAccounts(
-  system: Scope,
-  cursor?: string,
-): Promise<{ data: GraceItem[]; nextCursor: string | null }> {
-  return withStepUp(
-    async () =>
-      (
-        await api.get<{ data: GraceItem[]; nextCursor: string | null }>('/auth/admin/deletion-requests', {
-          params: { ...scoped(system), view: 'grace', cursor },
-        })
-      ).data,
-  );
-}
-
-export function approveDeletion(id: string, system: Scope): Promise<DeletionRequest> {
-  return withStepUp(
-    async () =>
-      (await api.post<DeletionRequest>(`/auth/admin/deletion-requests/${id}/approve`, scoped(system))).data,
-  );
-}
-
-export function rejectDeletion(id: string, system: Scope, note: string): Promise<DeletionRequest> {
-  return withStepUp(
-    async () =>
-      (await api.post<DeletionRequest>(`/auth/admin/deletion-requests/${id}/reject`, { ...scoped(system), note }))
-        .data,
-  );
-}
 
 // ---- suite admins, temporary access and the report (AC-1, AC-2, AC-9 to AC-11, AC-19) ----------
 
@@ -547,10 +484,6 @@ export type AdminReport = {
     locked: { count: number; first: (Person & { lockedAt: string })[] };
     setupPending: { count: number; first: (Person & { createdAt: string })[] };
     emailNotVerified: { count: number; first: (Person & { createdAt: string })[] };
-    deletionRequests: {
-      count: number;
-      first: { id: string; user: Person; requestedAt: string; orphan: boolean }[];
-    };
     inGrace: { count: number; first: (Person & { deletedAt: string; eraseAfter: string; orphan: boolean })[] };
   };
   systemsWithoutAdmin: SystemCode[];

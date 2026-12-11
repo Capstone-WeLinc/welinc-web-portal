@@ -17,6 +17,7 @@ import {
   relativeTime,
   roleLine,
   signInFacts,
+  temporaryPasswordLeft,
   sortLabel,
   subLine,
   systemChips,
@@ -182,7 +183,7 @@ describe('systems and chips (AC-6)', () => {
 });
 
 describe('the status pill (AC-7)', () => {
-  const base = { isActive: true, isLocked: false, passwordSet: true, pendingDeletion: false, deletedAt: null };
+  const base = { isActive: true, isLocked: false, passwordSet: true, deletedAt: null };
 
   it('is Active for a normal person, and for one whose email is not verified', () => {
     expect(personPill(base)).toEqual({ label: 'Active', tone: 'success' });
@@ -193,24 +194,22 @@ describe('the status pill (AC-7)', () => {
     expect(personPill({ ...base, passwordSet: false })).toEqual({ label: 'Pending', tone: 'navy' });
   });
 
-  it('shows Locked, Inactive and Pending deletion', () => {
+  it('shows Locked and Inactive', () => {
     expect(personPill({ ...base, isLocked: true })).toEqual({ label: 'Locked', tone: 'error' });
     expect(personPill({ ...base, isActive: false })).toEqual({ label: 'Inactive', tone: 'muted' });
-    expect(personPill({ ...base, pendingDeletion: true })).toEqual({ label: 'Pending deletion', tone: 'warning' });
   });
 
-  it('picks the first that applies: deleted, then pending deletion, then inactive, then locked, then pending', () => {
-    const all = { isActive: false, isLocked: true, passwordSet: false, pendingDeletion: true, deletedAt: '2026-11-23T10:00:00.000Z' };
-    expect(personPill(all).label).toBe('Deleted');
-    expect(personPill({ ...all, deletedAt: null }).label).toBe('Pending deletion');
-    expect(personPill({ ...all, deletedAt: null, pendingDeletion: false }).label).toBe('Inactive');
-    expect(personPill({ ...all, deletedAt: null, pendingDeletion: false, isActive: true }).label).toBe('Locked');
-    expect(personPill({ ...all, deletedAt: null, pendingDeletion: false, isActive: true, isLocked: false }).label).toBe('Pending');
+  it('picks the first that applies: deleted, then inactive, then locked, then pending', () => {
+    const all = { isActive: false, isLocked: true, passwordSet: false, deletedAt: '2026-11-23T10:00:00.000Z' };
+    expect(personPill(all).label).toBe('Deleted account');
+    expect(personPill({ ...all, deletedAt: null }).label).toBe('Inactive');
+    expect(personPill({ ...all, deletedAt: null, isActive: true }).label).toBe('Locked');
+    expect(personPill({ ...all, deletedAt: null, isActive: true, isLocked: false }).label).toBe('Pending');
   });
 
   it('puts the restore date in the Deleted pill, read in Manila time', () => {
     const pill = personPill({ ...base, deletedAt: '2026-11-23T10:00:00.000Z', restorableUntil: '2026-12-23T17:30:00.000Z' });
-    expect(pill).toEqual({ label: 'Deleted, restorable until Dec 24', tone: 'error' });
+    expect(pill).toEqual({ label: 'Deleted account, restorable until Dec 24', tone: 'error' });
   });
 });
 
@@ -431,13 +430,19 @@ describe('the Sign in card (AC-11)', () => {
     expect(rows).toEqual([
       { label: 'Password', value: 'Not set yet', tone: 'note' },
       { label: 'Email', value: 'Not verified', tone: 'note' },
-      { label: 'Setup code', value: 'Ends Nov 26 18:32', tone: 'note' },
+      { label: 'Temporary password', value: temporaryPasswordLeft('2026-11-26T10:32:00.000Z', now), tone: 'note' },
     ]);
+  });
+
+  it('says how long the temporary password has left, never the password', () => {
+    const at = Date.parse('2026-11-25T10:00:00.000Z');
+    expect(temporaryPasswordLeft('2026-11-26T10:00:00.000Z', at)).toBe('Sent, expires in 24 h');
+    expect(temporaryPasswordLeft('2026-11-25T10:40:00.000Z', at)).toBe('Sent, expires in 40 min');
   });
 
   it('shows an expired setup code as Expired', () => {
     const rows = signInFacts(detail({ passwordSet: false, setupCodeExpiresAt: '2026-11-22T10:00:00.000Z' }), now);
-    expect(rows.at(-1)).toEqual({ label: 'Setup code', value: 'Expired', tone: 'bad' });
+    expect(rows.at(-1)).toEqual({ label: 'Temporary password', value: 'Expired', tone: 'bad' });
   });
 
   it('shows no setup code row when none exists', () => {

@@ -52,13 +52,11 @@ function standing(me: AdminMe): string {
 }
 
 /**
- * VRMS spec 0027, AC-12: a view's count bubble. Deletion requests counts the pending ones the
- * caller can act on (`pendingDeletionRequests`), hot (gold) for a suite admin; 0 shows nothing.
+ * VRMS spec 0027, AC-12: a view's count bubble. No view counts anything since deletion stopped
+ * waiting for an admin (a person deletes their own account at once); the bubble stays for the next.
  */
-function viewCount(view: AdminView, me: AdminMe): { count: number; hot: boolean } | null {
-  if (view.path !== 'deletion-requests') return null;
-  const count = me.pendingDeletionRequests ?? 0;
-  return count > 0 ? { count, hot: me.suiteAdmin } : null;
+function viewCount(): { count: number; hot: boolean } | null {
+  return null;
 }
 
 const countText = (count: number) => (count > 99 ? '99+' : String(count));
@@ -183,7 +181,7 @@ export function AdminShell({ me, views, current, banner, status, flush, children
         </div>
 
         {bottomBar ? (
-          <BottomBar me={me} views={views} current={current} search={search} />
+          <BottomBar views={views} current={current} search={search} />
         ) : (
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetContent side="left" className="bg-sidebar text-sidebar-foreground md:hidden">
@@ -276,7 +274,7 @@ function SidebarBody({
                 <li key={view.path}>
                   <SideLink
                     view={view}
-                    count={viewCount(view, me)}
+                    count={viewCount()}
                     active={view.path === current}
                     search={search}
                     collapsed={collapsed}
@@ -366,7 +364,7 @@ function SideLink({
 }
 
 /** design.md: phones get a bottom tab bar when there are at most five views. */
-function BottomBar({ me, views, current, search }: { me: AdminMe; views: AdminView[]; current: AdminViewPath; search: string }) {
+function BottomBar({ views, current, search }: { views: AdminView[]; current: AdminViewPath; search: string }) {
   return (
     <nav
       aria-label="Suite management sections"
@@ -376,7 +374,7 @@ function BottomBar({ me, views, current, search }: { me: AdminMe; views: AdminVi
         {views.map((view) => {
           const Icon = view.icon;
           const active = view.path === current;
-          const count = viewCount(view, me);
+          const count = viewCount();
           return (
             <li key={view.path} className="min-w-0 flex-1">
               <NavLink

@@ -31,7 +31,7 @@ const catalog: CatalogSystem[] = [
 
 const ANSWER: PeopleFacets = {
   total: 146,
-  status: { ATTENTION: 0, LOCKED: 2, SETUP_PENDING: 1, ACTIVE_GROUP: 142, INACTIVE: 1 },
+  status: { ATTENTION: 0, LOCKED: 2, SETUP_PENDING: 1, ACTIVE_GROUP: 142, INACTIVE: 1, DELETED: 0 },
   systems: [
     { system: 'VRMS', count: 82, roles: [{ code: 'ADMIN', count: 6 }, { code: 'MECHANIC', count: 76 }] },
     { system: 'VMMS', count: 88, roles: [{ code: 'ADMIN', count: 6 }, { code: 'MECHANIC', count: 82 }] },

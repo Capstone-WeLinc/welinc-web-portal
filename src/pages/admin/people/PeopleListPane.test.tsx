@@ -78,7 +78,7 @@ const lastCall = (group: PeopleGroup) =>
 
 const facets = {
   total: 7,
-  status: { ATTENTION: 1, LOCKED: 0, SETUP_PENDING: 1, ACTIVE_GROUP: 5, INACTIVE: 1 },
+  status: { ATTENTION: 1, LOCKED: 0, SETUP_PENDING: 1, ACTIVE_GROUP: 5, INACTIVE: 1, DELETED: 2 },
   systems: [
     { system: 'VRMS', count: 4, roles: [{ code: 'MECHANIC', count: 4 }] },
     { system: 'VMMS', count: 3, roles: [{ code: 'OPERATIONS', count: 3 }] },
@@ -233,6 +233,7 @@ describe('the Filter popover (suite spec 0019, AC-21)', () => {
       'Pending1',
       'Active5',
       'Inactive1',
+      'Deleted2',
     ]);
     expect(within(pop).getByRole('checkbox', { name: 'All of VRMS' })).toBeInTheDocument();
     expect(within(pop).getByRole('checkbox', { name: 'All of VMMS' })).toBeInTheDocument();

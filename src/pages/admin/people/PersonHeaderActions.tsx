@@ -118,8 +118,8 @@ export function PersonHeaderActions({
   const sendCode = (s: SystemCode) =>
     run(
       () => sendResetCode(person.id, s),
-      `We emailed ${person.name} a ${person.passwordSet ? 'reset' : 'setup'} code.`,
-      `We couldn't send a ${person.passwordSet ? 'reset' : 'setup'} code.`,
+      `We emailed ${person.name} a new temporary password. It works once, for 24 hours.`,
+      "We couldn't send a new temporary password.",
     );
 
   return (
@@ -127,7 +127,7 @@ export function PersonHeaderActions({
       {system && pending && (
         <Button loading={busy} onClick={() => void sendCode(system)}>
           <Send aria-hidden="true" />
-          Resend invite
+          Send new one
         </Button>
       )}
       {system && person.isLocked && (
@@ -156,7 +156,7 @@ export function PersonHeaderActions({
           {system && person.isActive && (
             <DropdownMenuItem onSelect={() => void sendCode(system)}>
               <KeyRound aria-hidden="true" />
-              {pending ? 'Send setup code' : 'Send reset code'}
+              Send new temporary password
             </DropdownMenuItem>
           )}
           {system && !self && person.isActive && (

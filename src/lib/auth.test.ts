@@ -132,6 +132,7 @@ describe('portal routing rules', () => {
   // covers: suite spec 0013 AC-14 (an admin whose session ended signs in and lands back on the page)
   it('says the session ended and returns an admin to the page they were on', () => {
     expect(noticeFor(params('reason=ended'))?.message).toBe('Your session ended. Sign in again.');
+    expect(noticeFor(params('reason=deleted'))?.message).toMatch(/^Your account is deleted/);
     // Suite spec 0019, AC-15: a sign out is a success, an ended session a warning
     expect(noticeFor(params('reason=logout'))?.tone).toBe('success');
     for (const reason of ['ended', 'idle', 'maxage']) {

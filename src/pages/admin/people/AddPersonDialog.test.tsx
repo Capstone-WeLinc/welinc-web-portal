@@ -165,7 +165,7 @@ describe('Add a user (AC-22, AC-23)', () => {
       roleAssignments: [{ role: 'MECHANIC', system: 'VRMS' }],
       contact: '+63 917 555 0142',
     });
-    expect(notify.notifySuccess).toHaveBeenCalledWith('Alfredo Bautista was added. They got an email to set their password.');
+    expect(notify.notifySuccess).toHaveBeenCalledWith('Alfredo Bautista was added. We emailed them a temporary password, valid 24 hours.');
     expect(onAdded).toHaveBeenCalledWith('p1');
   });
 
@@ -178,7 +178,7 @@ describe('Add a user (AC-22, AC-23)', () => {
     await pick(/Operations/);
     await submit('Add and send invite');
     expect(notify.notifySuccess).toHaveBeenCalledWith(
-      "Bea Dizon was added, but the setup email didn't go out. Send a setup code from their page.",
+      "Bea Dizon was added, but the email didn't go out. Use Send new one on their page.",
     );
   });
 

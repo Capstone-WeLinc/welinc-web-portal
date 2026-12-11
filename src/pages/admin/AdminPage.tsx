@@ -17,7 +17,6 @@ import { AdminShell } from './AdminShell';
 import { ADMIN_VIEWS, landingView, viewHref, viewsFor, type AdminViewPath } from './adminViews';
 import { ActivityView } from './activity/ActivityView';
 import { RolesPage } from './roles/RolesPage';
-import { DeletionRequestsView } from './deletion/DeletionRequestsView';
 import { PeoplePage } from './people/PeoplePage';
 import { OverviewView } from './overview/OverviewView';
 import { SuiteAdminsView } from './suite/SuiteAdminsView';
@@ -82,7 +81,7 @@ export default function AdminPage() {
       .catch(() => undefined);
   }, []);
 
-  // VRMS spec 0027, AC-12: the sidebar's Deletion requests count comes with `me`, so read it again
+  // `me` (standing and systems) is read again
   // when the window regains focus (at most every 15 seconds); a failed read keeps the last one.
   const ready = load.kind === 'ready';
   useEffect(() => {
@@ -182,8 +181,6 @@ function AdminViewBody({
       return <TemporaryAccessView me={me} onChanged={onChanged} />;
     case 'people':
       return <PeoplePage me={me} onMeChanged={onChanged} />;
-    case 'deletion-requests':
-      return <DeletionRequestsView me={me} onChanged={onChanged} />;
     case 'activity':
       return <ActivityView me={me} />;
     case 'roles':

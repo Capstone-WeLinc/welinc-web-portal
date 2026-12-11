@@ -4,7 +4,6 @@ import {
   KeyRound,
   LayoutDashboard,
   ShieldCheck,
-  UserX,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -14,7 +13,6 @@ import type { AdminMe } from '@/lib/admin';
 export type AdminViewPath =
   | 'overview'
   | 'people'
-  | 'deletion-requests'
   | 'activity'
   | 'temporary-access'
   | 'suite-admins'
@@ -39,7 +37,6 @@ export type AdminViewGroup = 'Accounts' | 'Access' | 'Audit';
 export const ADMIN_VIEWS: readonly AdminView[] = [
   { path: 'overview', label: 'Overview', short: 'Overview', suiteOnly: true, icon: LayoutDashboard, group: null },
   { path: 'people', label: 'People', short: 'People', suiteOnly: false, icon: Users, group: 'Accounts' },
-  { path: 'deletion-requests', label: 'Deletion requests', short: 'Deletions', suiteOnly: false, icon: UserX, group: 'Accounts' },
   { path: 'suite-admins', label: 'Suite admins', short: 'Suite', suiteOnly: true, icon: ShieldCheck, group: 'Accounts' },
   // Suite spec 0018, AC-1: the Roles page took the Permissions page's place (/admin/permissions redirects)
   { path: 'roles', label: 'Roles', short: 'Roles', suiteOnly: false, icon: IdCard, group: 'Access' },
