@@ -52,13 +52,11 @@ function standing(me: AdminMe): string {
 }
 
 /**
- * VRMS spec 0027, AC-12: a view's count bubble. Deletion requests counts the pending ones the
- * caller can act on (`pendingDeletionRequests`), hot (gold) for a suite admin; 0 shows nothing.
+ * VRMS spec 0027, AC-12: a view's count bubble. No view counts anything since deletion stopped
+ * waiting for an admin (a person deletes their own account at once); the bubble stays for the next.
  */
-function viewCount(view: AdminView, me: AdminMe): { count: number; hot: boolean } | null {
-  if (view.path !== 'deletion-requests') return null;
-  const count = me.pendingDeletionRequests ?? 0;
-  return count > 0 ? { count, hot: me.suiteAdmin } : null;
+function viewCount(_view: AdminView, _me: AdminMe): { count: number; hot: boolean } | null {
+  return null;
 }
 
 const countText = (count: number) => (count > 99 ? '99+' : String(count));

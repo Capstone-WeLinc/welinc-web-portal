@@ -95,21 +95,20 @@ export function orList(items: string[]): string {
 export type PillTone = 'error' | 'warning' | 'muted' | 'navy' | 'success';
 
 /**
- * AC-7: one pill, the first that applies: Deleted (with the restore date), Pending deletion,
+ * AC-7: one pill, the first that applies: Deleted account (with the restore date),
  * Inactive, Locked, Pending (setup pending), Active. Email not verified shows Active.
  */
 export function personPill(
-  person: Pick<ManagedPerson, 'isActive' | 'isLocked' | 'passwordSet' | 'pendingDeletion' | 'deletedAt'> & {
+  person: Pick<ManagedPerson, 'isActive' | 'isLocked' | 'passwordSet' | 'deletedAt'> & {
     restorableUntil?: string | null;
   },
 ): { label: string; tone: PillTone } {
   if (person.deletedAt) {
     return {
-      label: person.restorableUntil ? `Deleted, restorable until ${formatDate(person.restorableUntil)}` : 'Deleted',
+      label: person.restorableUntil ? `Deleted account, restorable until ${formatDate(person.restorableUntil)}` : 'Deleted account',
       tone: 'error',
     };
   }
-  if (person.pendingDeletion) return { label: 'Pending deletion', tone: 'warning' };
   if (!person.isActive) return { label: 'Inactive', tone: 'muted' };
   if (person.isLocked) return { label: 'Locked', tone: 'error' };
   if (!person.passwordSet) return { label: 'Pending', tone: 'navy' };

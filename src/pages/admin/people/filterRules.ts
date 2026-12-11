@@ -16,6 +16,7 @@ export const STATUS_CHIPS: readonly { value: FacetStatus; label: string }[] = [
   { value: 'SETUP_PENDING', label: 'Pending' },
   { value: 'ACTIVE_GROUP', label: 'Active' },
   { value: 'INACTIVE', label: 'Inactive' },
+  { value: 'DELETED', label: 'Deleted' },
 ];
 
 /** A system's pick: the whole system, or some of its role codes (never empty, never all). */

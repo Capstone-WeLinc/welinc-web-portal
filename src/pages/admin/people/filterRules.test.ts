@@ -45,7 +45,7 @@ const ALL: ('VRMS' | 'VMMS' | 'BMS')[] = ['VRMS', 'VMMS', 'BMS'];
 
 describe('the status chips', () => {
   it('come in the board order, with Pending meaning setup pending', () => {
-    expect(STATUS_CHIPS.map((c) => c.label)).toEqual(['Needs attention', 'Locked', 'Pending', 'Active', 'Inactive']);
+    expect(STATUS_CHIPS.map((c) => c.label)).toEqual(['Needs attention', 'Locked', 'Pending', 'Active', 'Inactive', 'Deleted']);
     expect(STATUS_CHIPS.find((c) => c.label === 'Pending')?.value).toBe('SETUP_PENDING');
   });
 

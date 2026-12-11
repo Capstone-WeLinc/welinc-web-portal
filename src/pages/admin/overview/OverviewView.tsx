@@ -164,24 +164,9 @@ function Attention({ report }: { report: Report }) {
       })),
     },
     {
-      title: 'Deletion requests',
-      count: attention.deletionRequests.count,
-      more: '/admin/deletion-requests?system=all',
-      rows: attention.deletionRequests.first.map((r) => ({
-        key: r.id,
-        label: (
-          <span className="inline-flex flex-wrap items-center gap-2">
-            {person(r.user.id, r.user.name)}
-            {r.orphan && <OrphanBadge />}
-          </span>
-        ),
-        detail: `asked ${formatDate(r.requestedAt)}`,
-      })),
-    },
-    {
-      title: 'In the grace period',
+      title: 'Deleted accounts',
       count: attention.inGrace.count,
-      more: '/admin/deletion-requests?system=all',
+      more: '/admin/people?system=all&status=DELETED',
       rows: attention.inGrace.first.map((p) => ({
         key: p.id,
         label: (

@@ -9,7 +9,7 @@ const STATUS_VARIANT: Record<PeopleStatus, 'destructive' | 'warning' | 'success'
   EMAIL_NOT_VERIFIED: 'warning',
   ACTIVE: 'success',
   INACTIVE: 'secondary',
-  PENDING_DELETION: 'warning',
+  DELETED: 'destructive',
 };
 
 export function StatusBadge({ status }: { status: PeopleStatus }) {
@@ -17,7 +17,7 @@ export function StatusBadge({ status }: { status: PeopleStatus }) {
 }
 
 export function DeletedBadge() {
-  return <Badge variant="destructive">Deleted</Badge>;
+  return <Badge variant="destructive">Deleted account</Badge>;
 }
 
 /** AC-23: a role that ends on its own (temporary access, AC-11). */

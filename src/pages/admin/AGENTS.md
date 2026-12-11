@@ -9,11 +9,11 @@ The portal's admin screens from suite spec 0013. They talk only to welinc-auth's
 | File | Owns |
 |---|---|
 | `AdminPage.tsx` | The session gate (`fetchAdminMe`), the view switch, and the Code owed and Not an admin screens; `/admin/people/new` is Add person |
-| `AdminShell.tsx` | The frame: sidebar, breadcrumb top bar, and on phones a bottom bar or a sheet menu (`BOTTOM_BAR_MAX` in `adminViews.ts`); the sidebar count bubble (`viewCount`) reads `pendingDeletionRequests` from `/auth/admin/me` |
+| `AdminShell.tsx` | The frame: sidebar, breadcrumb top bar, and on phones a bottom bar or a sheet menu (`BOTTOM_BAR_MAX` in `adminViews.ts`); the sidebar count bubble (`viewCount`, no view counts today) |
 | `SuiteSwitcher.tsx` | The top bar's system switcher popover |
 | `AdminTable.tsx` | `DataTable`, `Row`, `Cell`, `PersonCell`, `Muted`: a table from md up that stacks into blocks on phones |
 | `adminViews.ts` | `ADMIN_VIEWS` (with the `suiteOnly` flag), `landingView`, `viewHref`, `BOTTOM_BAR_MAX` |
-| `useAdminSystem.ts` | `?system=` handling: `systemChoices` (the systems a viewer may pick), `useAdminScope` for views where a suite admin may pick `all` (people, activity, deletion). Writes the query with `replace` and drops `?cursor=` on a change |
+| `useAdminSystem.ts` | `?system=` handling: `systemChoices` (the systems a viewer may pick), `useAdminScope` for views where a suite admin may pick `all` (people, activity). Writes the query with `replace` and drops `?cursor=` on a change |
 | `AdminStates.tsx` | `ViewHeader`, `ViewError`, `ViewEmpty`, `Segmented`, `SystemSwitcher`, `Toolbar`, `NoSystemScope` |
 | `StepUpDialog.tsx`, `ReauthDialog.tsx` | The "Confirm it's you" code dialog and the password dialog, each mounted once in `App.tsx` |
 | `ConfirmFields.tsx`, `reason.ts` | `ReasonField`, `PasswordField`, and `reasonProblem` (10 to 500 trimmed characters) |
@@ -23,13 +23,13 @@ The portal's admin screens from suite spec 0013. They talk only to welinc-auth's
 | `permissions/` | `matrixDraft.ts` only: the draft rules (cells keyed `role|key`, tested) the Roles page uses |
 | `roles/` | Suite spec 0018 child 0001 (board `Roles9`): `RolesPage` (route `/admin/roles/:system/:role`, data, the stored draft per system, save and conflicts), `RoleList`, `RoleDetail` (header, facts, tabs), `PermissionGroups` (folds, Find a permission), `RolePeople` and `AddPeopleDialog`, `RoleHistory`, `RoleReviewDialog` (RC), `CustomRoleDialogs` (New role, Duplicate, Rename, Edit description and Delete role for VRMS custom roles, child 0002), `downloadRolesCsv.ts`, and the pure rules in `rolesRules.ts` (tested). `/admin/permissions` redirects here |
 | `temporary/` | `TemporaryAccessView`, `TemporaryAccessDialog`, and `TemporaryAccessBanner.tsx` (the band on Overview and Temporary access, plus `TemporaryAccessChip` for the other views) |
-| `suite/SuiteAdminsView.tsx`, `overview/OverviewView.tsx`, `deletion/`, `activity/` | Suite admins add and remove, the suite report, deletion approve, reject and restore, the activity feed |
+| `suite/SuiteAdminsView.tsx`, `overview/OverviewView.tsx`, `activity/` | Suite admins add and remove, the suite report (deleted accounts link to People, Deleted), the activity feed |
 
 ## Conventions
 
 - Every admin call goes through `withStepUp` (`lib/admin.ts`): on 403 `ADMIN_CODE_REQUIRED` it opens the one `StepUpDialog` (a shared promise, so parallel calls ask once) and retries once. A new call in `adminApi.ts` must be wrapped too.
 - Writes the server may want a password for use `withReauth` (`adminApi.ts`): on `REAUTH_REQUIRED` it opens `ReauthDialog` and retries once with the token. Dialogs that always ask for the password (suite admin add and remove, temporary access) call `verifyPassword` themselves and send `reauthToken` in the body.
-- Reason rules match the server: `reasonProblem` (10 to 500) for suite admin and temporary access reasons; the deletion reject reason and the matrix note are 5 to 500, and the matrix note is required only when a cell is taken away (`matrixDraft.ts`).
+- Reason rules match the server: `reasonProblem` (10 to 500) for suite admin and temporary access reasons; the matrix note is 5 to 500, and the matrix note is required only when a cell is taken away (`matrixDraft.ts`).
 - `useAsync` reloads only on a key change and never sets state in an effect: put every input plus a retry counter in the key.
 - Confirms are `AlertDialog`s whose action calls `preventDefault`, stays open and blocks close while busy; destructive actions use the destructive variant. Results go to sonner toasts with `errorMessage(error, fallback)`.
 - Every view filter is a `Segmented` control inside a `Toolbar` (hidden when empty). The system filter is always `SystemSwitcher`: "All systems" first only with `allowAll`, and nothing at all when there is one system to pick. A second filter that isn't a system (People's status) is a select, so it never looks like another switcher.
