@@ -1,0 +1,9 @@
+# gitleaks settings (VRMS scope feature 69). Keeps every default rule and allows only the values below.
+# Add a value here only when it is public by design. A real leaked secret gets rotated, never allowed.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The example temporary password used in tests and docs (K7PM-RX4Q-9TDA); it is never a real one"
+regexTarget = "line"
+regexes = ['''K7PM-RX4Q-9TDA''']
