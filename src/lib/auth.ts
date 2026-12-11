@@ -64,6 +64,8 @@ export function noticeFor(params: URLSearchParams): Notice | null {
   const reason = params.get('reason');
   if (reason === 'logout') return { tone: 'success', message: 'You signed out.' };
   if (reason === 'ended') return { tone: 'warning', message: 'Your session ended. Sign in again.' };
+  // A person who deleted their own account lands here from the system they did it in
+  if (reason === 'deleted') return { tone: 'success', message: 'Your account is deleted. You can’t sign in with it any more.' };
   if (reason === 'idle') {
     return { tone: 'warning', message: 'You were signed out after 30 minutes without activity.' };
   }
