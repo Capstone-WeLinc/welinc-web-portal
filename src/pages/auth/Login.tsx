@@ -8,14 +8,17 @@ import { notifySignIn } from '@/lib/notify';
 import { api } from '../../lib/api';
 import {
   isEmailStep,
+  isSetPasswordStep,
   loginFailure,
   loginRequest,
   noticeFor,
   type EmailStep,
   type LauncherAnswer,
   type Notice,
+  type SetPasswordStepAnswer,
 } from '../../lib/auth';
 import EmailCodeStep from './EmailCodeStep';
+import SetPasswordStep from './SetPasswordStep';
 import { AuthSplit, SplitHeading, SplitHint, SplitLabel, SplitNotice, splitButton, splitInput } from './AuthSplit';
 import { PasswordInput } from './PasswordInput';
 
@@ -50,9 +53,12 @@ export default function Login({ onSignedIn, notice: noticeOverride }: LoginProps
   const [loading, setLoading] = useState(false);
   // Suite spec 0009, AC-25: the code step's ticket lives here only, never in the URL or storage
   const [step, setStep] = useState<EmailStep | null>(null);
+  // A temporary password: the Set your password screen, before any session exists
+  const [firstSignIn, setFirstSignIn] = useState<SetPasswordStepAnswer | null>(null);
 
   const backToPassword = (message?: string) => {
     setStep(null);
+    setFirstSignIn(null);
     setPassword('');
     setError(message ?? '');
     setLoading(false);
@@ -77,10 +83,15 @@ export default function Login({ onSignedIn, notice: noticeOverride }: LoginProps
       }
 
       // Spec 0003, AC-11: sets the SSO cookie and answers the systems, never a token
-      const { data } = await api.post<LauncherAnswer | EmailStep>('/auth/login', {
+      const { data } = await api.post<LauncherAnswer | EmailStep | SetPasswordStepAnswer>('/auth/login', {
         email: formattedEmail,
         password,
       });
+      if (isSetPasswordStep(data)) {
+        setFirstSignIn(data);
+        setLoading(false);
+        return;
+      }
       if (isEmailStep(data)) {
         setStep(data);
         return;
@@ -96,6 +107,17 @@ export default function Login({ onSignedIn, notice: noticeOverride }: LoginProps
     <AuthSplit toaster={<SignInToaster />}>
       {step ? (
         <EmailCodeStep step={step} onSignedIn={onSignedIn} onBack={backToPassword} />
+      ) : firstSignIn ? (
+        <SetPasswordStep
+          email={firstSignIn.email}
+          temporaryPassword={password}
+          onSignedIn={onSignedIn}
+          onEmailStep={(next) => {
+            setFirstSignIn(null);
+            setStep(next);
+          }}
+          onBack={backToPassword}
+        />
       ) : (
         <>
           <SplitHeading title="Sign in">Enter your credentials to access the workspace</SplitHeading>

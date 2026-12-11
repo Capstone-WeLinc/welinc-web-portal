@@ -79,7 +79,7 @@ describe('buttons by status (AC-8)', () => {
     render(<PersonHeaderActions person={person()} me={me()} actions={actions()} />);
     expect(screen.getByRole('button', { name: 'Edit details' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Unlock account' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Resend invite' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send new one' })).not.toBeInTheDocument();
   });
 
   it('shows Unlock account for a locked person and unlocks with the first system the viewer admins', async () => {
@@ -91,17 +91,17 @@ describe('buttons by status (AC-8)', () => {
     expect(a.settled).toHaveBeenCalledTimes(1);
   });
 
-  it('shows Resend invite for a pending person, and the menu says Send setup code', async () => {
+  it('shows Send new one for a pending person, and the menu says Send new temporary password', async () => {
     const a = actions();
     render(<PersonHeaderActions person={person({ passwordSet: false, emailVerified: false })} me={me()} actions={a} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Resend invite' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send new one' }));
     expect(api.sendResetCode).toHaveBeenCalledWith('p1', 'VRMS');
-    expect(await openMenu()).toContain('Send setup code');
+    expect(await openMenu()).toContain('Send new temporary password');
   });
 
   it('does not call a pending person pending when they are also locked', () => {
     render(<PersonHeaderActions person={person({ passwordSet: false, isLocked: true })} me={me()} actions={actions()} />);
-    expect(screen.queryByRole('button', { name: 'Resend invite' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send new one' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Unlock account' })).toBeInTheDocument();
   });
 });
@@ -109,7 +109,7 @@ describe('buttons by status (AC-8)', () => {
 describe('the more actions menu (AC-8)', () => {
   it('lists every action for an active person in someone else\'s systems', async () => {
     render(<PersonHeaderActions person={person()} me={me()} actions={actions()} />);
-    expect(await openMenu()).toEqual(['Send reset code', 'End all sessions', 'Deactivate', 'Delete account']);
+    expect(await openMenu()).toEqual(['Send new temporary password', 'End all sessions', 'Deactivate', 'Delete account']);
   });
 
   it('offers Reactivate for an inactive person and no code or session actions', async () => {
@@ -119,12 +119,12 @@ describe('the more actions menu (AC-8)', () => {
 
   it('hides End all sessions, Deactivate and Delete on your own page', async () => {
     render(<PersonHeaderActions person={person({ id: 'me' })} me={me()} actions={actions()} />);
-    expect(await openMenu()).toEqual(['Send reset code']);
+    expect(await openMenu()).toEqual(['Send new temporary password']);
   });
 
   it('hides Deactivate and Delete on a suite admin', async () => {
     render(<PersonHeaderActions person={person({ suiteAdmin: true })} me={me()} actions={actions()} />);
-    expect(await openMenu()).toEqual(['Send reset code', 'End all sessions']);
+    expect(await openMenu()).toEqual(['Send new temporary password', 'End all sessions']);
   });
 
   it('disables Delete with "Shared with BMS" when a system admin shares the account with a system they do not admin', async () => {

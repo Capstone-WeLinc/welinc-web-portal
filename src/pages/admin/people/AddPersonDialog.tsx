@@ -154,8 +154,8 @@ function AddUserForm({
         giving
           ? `${person.name} now has ${roleLabel ?? role} in ${system}.`
           : person.setupEmailSent === false
-            ? `${person.name} was added, but the setup email didn't go out. Send a setup code from their page.`
-            : `${person.name} was added. They got an email to set their password.`,
+            ? `${person.name} was added, but the email didn't go out. Use Send new one on their page.`
+            : `${person.name} was added. We emailed them a temporary password, valid 24 hours.`,
       );
       onAdded(person.id);
     } catch (error) {

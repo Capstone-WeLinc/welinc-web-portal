@@ -123,3 +123,39 @@ describe('a message from the address or the portal', () => {
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
 });
+
+describe('the first sign in with a temporary password', () => {
+  it('shows Set your password and nothing else, then signs in with the new password', async () => {
+    post.mockResolvedValueOnce({ data: { status: 'SET_PASSWORD_REQUIRED', email: 'ana@welinc.com' } });
+    const onSignedIn = renderLogin();
+    const user = await fill('ana@welinc.com', 'K7PM-RX4Q-9TDA');
+    await user.click(screen.getByRole('button', { name: /^Sign in/ }));
+    expect(await screen.findByRole('heading', { name: 'Set your password' })).toBeInTheDocument();
+    expect(onSignedIn).not.toHaveBeenCalled();
+
+    post.mockResolvedValueOnce({ data: ANSWER });
+    await user.type(screen.getByLabelText('New password'), 'Better-pass1');
+    await user.type(screen.getByLabelText('Confirm new password'), 'Better-pass1');
+    await user.click(screen.getByRole('button', { name: 'Save and sign in' }));
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledWith(ANSWER));
+    expect(post).toHaveBeenLastCalledWith('/auth/login/set-password', {
+      email: 'ana@welinc.com',
+      temporaryPassword: 'K7PM-RX4Q-9TDA',
+      newPassword: 'Better-pass1',
+    });
+  });
+
+  it('goes back to the form when the temporary password expired', async () => {
+    post.mockResolvedValueOnce({ data: { status: 'SET_PASSWORD_REQUIRED', email: 'ana@welinc.com' } });
+    renderLogin();
+    const user = await fill('ana@welinc.com', 'K7PM-RX4Q-9TDA');
+    await user.click(screen.getByRole('button', { name: /^Sign in/ }));
+    await screen.findByRole('heading', { name: 'Set your password' });
+    post.mockRejectedValueOnce(failure(400, { code: 'CODE_EXPIRED' }));
+    await user.type(screen.getByLabelText('New password'), 'Better-pass1');
+    await user.type(screen.getByLabelText('Confirm new password'), 'Better-pass1');
+    await user.click(screen.getByRole('button', { name: 'Save and sign in' }));
+    expect(await screen.findByText(/expired or was already used/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+});

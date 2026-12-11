@@ -297,6 +297,39 @@ export function isEmailStep(data: unknown): data is EmailStep {
   );
 }
 
+/** `/auth/login` for a live temporary password: no session until the person sets their own. */
+export type SetPasswordStepAnswer = { status: 'SET_PASSWORD_REQUIRED'; email: string };
+
+export function isSetPasswordStep(data: unknown): data is SetPasswordStepAnswer {
+  const step = data as Partial<SetPasswordStepAnswer> | null;
+  return step?.status === 'SET_PASSWORD_REQUIRED' && typeof step.email === 'string';
+}
+
+/**
+ * What the Set your password screen does with a failed save: an expired or wrong temporary
+ * password goes back to the sign in form with the reason; the rest stay on the screen.
+ */
+export function setPasswordFailure(error: unknown): { message: string; backToSignIn: boolean } {
+  const response = (error as { response?: { status?: number; data?: unknown } } | null)?.response;
+  const data = (response?.data ?? {}) as ErrorBody & { attemptsLeft?: number };
+  switch (data.code) {
+    case 'CODE_EXPIRED':
+      return {
+        message: 'Your temporary password expired or was already used. Ask your admin to send a new one.',
+        backToSignIn: true,
+      };
+    case 'WRONG_CODE':
+      return { message: 'That temporary password is not right. Sign in again.', backToSignIn: true };
+    case 'WEAK_PASSWORD':
+      return {
+        message: 'Use at least 8 characters with an uppercase and a lowercase letter, a number and a symbol.',
+        backToSignIn: false,
+      };
+    default:
+      return { message: loginFailure(error), backToSignIn: false };
+  }
+}
+
 /** Shown back on the password step when the ticket or code has died (AC-25). */
 export const CODE_EXPIRED_MESSAGE = 'That code expired. Sign in again to get a new one.';
 

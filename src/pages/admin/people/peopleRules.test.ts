@@ -17,6 +17,7 @@ import {
   relativeTime,
   roleLine,
   signInFacts,
+  temporaryPasswordLeft,
   sortLabel,
   subLine,
   systemChips,
@@ -431,13 +432,19 @@ describe('the Sign in card (AC-11)', () => {
     expect(rows).toEqual([
       { label: 'Password', value: 'Not set yet', tone: 'note' },
       { label: 'Email', value: 'Not verified', tone: 'note' },
-      { label: 'Setup code', value: 'Ends Nov 26 18:32', tone: 'note' },
+      { label: 'Temporary password', value: temporaryPasswordLeft('2026-11-26T10:32:00.000Z', now), tone: 'note' },
     ]);
+  });
+
+  it('says how long the temporary password has left, never the password', () => {
+    const at = Date.parse('2026-11-25T10:00:00.000Z');
+    expect(temporaryPasswordLeft('2026-11-26T10:00:00.000Z', at)).toBe('Sent, expires in 24 h');
+    expect(temporaryPasswordLeft('2026-11-25T10:40:00.000Z', at)).toBe('Sent, expires in 40 min');
   });
 
   it('shows an expired setup code as Expired', () => {
     const rows = signInFacts(detail({ passwordSet: false, setupCodeExpiresAt: '2026-11-22T10:00:00.000Z' }), now);
-    expect(rows.at(-1)).toEqual({ label: 'Setup code', value: 'Expired', tone: 'bad' });
+    expect(rows.at(-1)).toEqual({ label: 'Temporary password', value: 'Expired', tone: 'bad' });
   });
 
   it('shows no setup code row when none exists', () => {

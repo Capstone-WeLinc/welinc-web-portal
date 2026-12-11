@@ -321,7 +321,7 @@ export default function ForgotPassword() {
 }
 
 /** Board `R32Forgot3`: the strength, a four part meter, and welinc-auth's four rules ticked as they are met. */
-function PasswordRules({ id, password }: { id: string; password: string }) {
+export function PasswordRules({ id, password }: { id: string; password: string }) {
   const checks = passwordChecks(password);
   const strength = passwordStrength(password);
   const met = checks.filter((check) => check.met).length;
@@ -361,7 +361,7 @@ function PasswordRules({ id, password }: { id: string; password: string }) {
 }
 
 /** "Passwords match" under the confirm field once both are typed, or that they differ. */
-function MatchLine({ id, password, confirm }: { id: string; password: string; confirm: string }) {
+export function MatchLine({ id, password, confirm }: { id: string; password: string; confirm: string }) {
   if (!confirm) return <span id={id} />;
   const same = password === confirm;
   return (
