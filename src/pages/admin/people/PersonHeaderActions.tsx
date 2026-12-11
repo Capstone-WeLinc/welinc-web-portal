@@ -24,7 +24,8 @@ import { Label } from '@/components/ui/label';
 import type { AdminMe, SystemCode } from '@/lib/admin';
 import {
   deletePerson,
-  endPersonSessions,
+  endLiveSessions,
+  listPersonSessions,
   errorMessage,
   ReauthCancelled,
   restorePerson,
@@ -39,7 +40,8 @@ import { OpenJobs } from './OpenJobs';
 import { useOpenWorkCheck } from './useOpenWork';
 import { goesAnyway, type OpenWorkCheck } from './openWork';
 import type { PersonActions } from './personActions';
-import { actionSystem, isPending, orList, personSystems, viewerAdmins } from './peopleRules';
+import { useAsync } from '../useAsync';
+import { actionSystem, isPending, orList, personSystems, sessionsEndedMessage, viewerAdmins } from './peopleRules';
 
 type Confirm = null | 'deactivate' | 'delete' | 'sessions';
 
@@ -63,14 +65,23 @@ export function PersonHeaderActions({
   const self = person.id === me.user.id;
   const system = actionSystem(person, me);
   const pending = isPending(person);
+  // End all sessions has nothing to do for a person who is signed in nowhere: read who is, and
+  // read again after each action here
+  const [settledCount, setSettledCount] = useState(0);
+  const canEndSessions = !!system && !self && person.isActive && !person.deletedAt;
+  const { state: sessionsState } = useAsync(`${person.id}|${system ?? ''}|${settledCount}`, () =>
+    canEndSessions && system ? listPersonSessions(person.id, system) : Promise.resolve(null),
+  );
+  const noDevices = sessionsState.kind === 'ready' && sessionsState.value !== null && sessionsState.value.length === 0;
 
   /** Runs one action: a toast on success, the conflict rule or the server's message on failure. */
-  const run = async (action: () => Promise<unknown>, done: string, failed: string, quietGone = false) => {
+  const run = async (action: () => Promise<unknown>, done: string | (() => string), failed: string, quietGone = false) => {
     setBusy(true);
     try {
       await action();
-      notifySuccess(done);
+      notifySuccess(typeof done === 'string' ? done : done());
       actions.settled({ quietGone });
+      setSettledCount((n) => n + 1);
       return true;
     } catch (error) {
       if (error instanceof ReauthCancelled) return false;
@@ -149,9 +160,9 @@ export function PersonHeaderActions({
             </DropdownMenuItem>
           )}
           {system && !self && person.isActive && (
-            <DropdownMenuItem onSelect={() => setConfirm('sessions')}>
+            <DropdownMenuItem disabled={noDevices} onSelect={() => setConfirm('sessions')}>
               <LogOut aria-hidden="true" />
-              End all sessions
+              {noDevices ? 'End all sessions (no devices signed in)' : 'End all sessions'}
             </DropdownMenuItem>
           )}
           {system && !self && !person.suiteAdmin && (
@@ -235,9 +246,16 @@ export function PersonHeaderActions({
           title={`End every session of ${person.name}?`}
           body="They’re signed out on every device and sign in again."
           action="End all sessions"
-          onConfirm={() =>
-            run(() => endPersonSessions(person.id, system), `${person.name} is signed out everywhere.`, "We couldn't end the sessions.")
-          }
+          onConfirm={() => {
+            let ended = 0;
+            return run(
+              async () => {
+                ended = await endLiveSessions(person.id, system);
+              },
+              () => sessionsEndedMessage(person.name, ended),
+              "We couldn't end the sessions.",
+            );
+          }}
         />
       )}
       <ConfirmAction

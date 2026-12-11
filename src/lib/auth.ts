@@ -97,6 +97,22 @@ export function noticeFor(params: URLSearchParams): Notice | null {
   }
 }
 
+/** The address parameters that carry a one time message; everything else in the address stays. */
+const ONE_TIME_PARAMS = ['reason', 'error', 'system'] as const;
+
+/**
+ * The address to show once a message has been read: the same path with the one time message
+ * (`reason`, `error`, `system`) removed, or null when the address holds none. A copied link or the
+ * Back button then never brings a stale message back.
+ */
+export function addressWithoutNotice(pathname: string, search: string): string | null {
+  const params = new URLSearchParams(search);
+  if (!ONE_TIME_PARAMS.some((name) => params.has(name))) return null;
+  for (const name of ONE_TIME_PARAMS) params.delete(name);
+  const rest = params.toString();
+  return rest ? `${pathname}?${rest}` : pathname;
+}
+
 /**
  * The same codes above the launcher's tiles, where the person is already signed in, so "Sign in
  * again" would be wrong. An expired login request needs no message: the tiles are right there.

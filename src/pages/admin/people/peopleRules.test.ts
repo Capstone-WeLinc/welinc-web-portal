@@ -10,6 +10,7 @@ import {
   isPending,
   orList,
   parseListSystem,
+  sessionsEndedMessage,
   parseSort,
   personPill,
   personSystems,
@@ -536,4 +537,12 @@ beforeAll(() => {
 });
 afterAll(() => {
   vi.useRealTimers();
+});
+
+describe('sessionsEndedMessage', () => {
+  it('says signed out everywhere only when sessions were ended', () => {
+    expect(sessionsEndedMessage('Ana', 2)).toBe('Ana is signed out everywhere.');
+    expect(sessionsEndedMessage('Ana', 0)).not.toContain('signed out everywhere');
+    expect(sessionsEndedMessage('Ana', 0)).toContain('nothing to end');
+  });
 });

@@ -37,6 +37,7 @@ export function CodeField({
         maxLength={CODE_LENGTH}
         pattern={REGEXP_ONLY_DIGITS}
         inputMode="numeric"
+        containerClassName="w-full"
         autoComplete="one-time-code"
         autoFocus
         value={value}
@@ -45,7 +46,7 @@ export function CodeField({
         disabled={disabled}
         aria-invalid={invalid || undefined}
       >
-        <InputOTPGroup className="gap-2">
+        <InputOTPGroup className="w-full gap-2">
           {Array.from({ length: CODE_LENGTH }, (_, i) => (
             <InputOTPSlot key={i} index={i} className={splitCodeSlot} />
           ))}

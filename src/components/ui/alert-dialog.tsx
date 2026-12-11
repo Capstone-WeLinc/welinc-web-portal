@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import { COVERED, useDialogLayer } from "./dialog-stack"
 
 function AlertDialog({
   ...props
@@ -34,6 +35,7 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Overlay
       data-slot="alert-dialog-overlay"
       className={cn(
+        COVERED,
         "fixed inset-0 z-70 bg-foreground/50 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-(--duration-dialog-in) data-[state=open]:ease-enter data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-(--duration-dialog-out) data-[state=closed]:ease-exit",
         className
       )}
@@ -42,30 +44,39 @@ function AlertDialogOverlay({
   )
 }
 
-function AlertDialogContent({
-  className,
-  size = "default",
-  overlayProps,
-  ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
+type AlertDialogContentProps = React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm"
   /** Lets a caller treat a click on the backdrop as cancel (Radix blocks it by default). */
   overlayProps?: React.ComponentProps<typeof AlertDialogPrimitive.Overlay>
-}) {
+}
+
+function AlertDialogContent(props: AlertDialogContentProps) {
   return (
     <AlertDialogPortal>
-      <AlertDialogOverlay {...overlayProps} />
+      <AlertDialogLayer {...props} />
+    </AlertDialogPortal>
+  )
+}
+
+/** Mounted only while the dialog is open, so it can take its place in the dialog stack. */
+function AlertDialogLayer({ className, size = "default", overlayProps, ...props }: AlertDialogContentProps) {
+  const covered = useDialogLayer()
+  return (
+    <>
+      <AlertDialogOverlay data-covered={covered} {...overlayProps} />
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         data-size={size}
+        data-covered={covered}
         className={cn(
+          COVERED,
           // Suite spec 0016: centered at every size, rounded-3xl on shadow-dialog, the dialog motion tokens
           "group/alert-dialog-content fixed inset-x-4 top-1/2 z-70 mx-auto grid -translate-y-1/2 gap-4 rounded-3xl border border-transparent bg-card p-6 text-card-foreground shadow-dialog data-[size=sm]:max-w-xs data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2 data-[state=open]:duration-(--duration-dialog-in) data-[state=open]:ease-enter data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-(--duration-dialog-out) data-[state=closed]:ease-exit data-[size=default]:sm:max-w-lg",
           className
         )}
         {...props}
       />
-    </AlertDialogPortal>
+    </>
   )
 }
 

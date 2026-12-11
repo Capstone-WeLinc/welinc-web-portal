@@ -2,6 +2,7 @@ import * as React from "react"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
+import { COVERED, useDialogLayer } from "./dialog-stack"
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -20,6 +21,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
+        COVERED,
         "fixed inset-0 z-70 bg-foreground/50 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-(--duration-dialog-in) data-[state=open]:ease-enter data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-(--duration-dialog-out) data-[state=closed]:ease-exit",
         className
       )}
@@ -28,17 +30,29 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
   )
 }
 
-function DialogContent({
+function DialogContent(props: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  return (
+    <DialogPrimitive.Portal data-slot="dialog-portal">
+      <DialogLayer {...props} />
+    </DialogPrimitive.Portal>
+  )
+}
+
+/** Mounted only while the dialog is open, so it can take its place in the dialog stack. */
+function DialogLayer({
   className,
   children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  const covered = useDialogLayer()
   return (
-    <DialogPrimitive.Portal data-slot="dialog-portal">
-      <DialogOverlay />
+    <>
+      <DialogOverlay data-covered={covered} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-covered={covered}
         className={cn(
+          COVERED,
           // Suite spec 0016 AC-5 and AC-10: rounded-3xl on shadow-dialog, fades and rises 8px, fades out
           "fixed inset-x-4 top-1/2 z-70 mx-auto grid max-h-dvh -translate-y-1/2 gap-4 overflow-y-auto rounded-3xl border border-transparent bg-card p-6 text-card-foreground shadow-dialog data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2 data-[state=open]:duration-(--duration-dialog-in) data-[state=open]:ease-enter data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-(--duration-dialog-out) data-[state=closed]:ease-exit sm:max-w-lg",
           className
@@ -53,7 +67,7 @@ function DialogContent({
           <XIcon aria-hidden="true" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
-    </DialogPrimitive.Portal>
+    </>
   )
 }
 
