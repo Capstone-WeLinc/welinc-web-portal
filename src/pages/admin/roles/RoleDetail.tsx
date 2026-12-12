@@ -232,7 +232,8 @@ function RoleActions({ actions }: { actions: RoleHeaderActions }) {
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" aria-label="More role actions">
+          {/* With no reset and no custom role actions the menu holds only the phone's Duplicate, so from sm up there is no ⋮ */}
+          <Button variant="outline" size="icon" aria-label="More role actions" className={cn(!reset && !custom && 'sm:hidden')}>
             <EllipsisVertical aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
