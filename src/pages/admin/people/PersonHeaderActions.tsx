@@ -138,6 +138,12 @@ export function PersonHeaderActions({
   // Who does what: a system admin's Deactivate of a person another system also uses takes them
   // off this system only
   const offOnly = !me.suiteAdmin && personSystems(person).length > 1;
+  // The ⋮ menu shows only when it holds something: an action, or the one line that says who handles
+  // this person (a viewer who may not act). With nothing in it there is no ⋮ at all.
+  const showSendCode = !!system && person.isActive;
+  const showEndSessions = !!system && !self && person.isActive;
+  const showSetStatus = !!system && canSetStatus;
+  const hasMenu = showSendCode || showEndSessions || showSetStatus || canRemoveAll || canDelete || !mayAct;
   const sendCode = (s: SystemCode) =>
     run(
       () => sendResetCode(person.id, s),
@@ -188,71 +194,71 @@ export function PersonHeaderActions({
           Edit details
         </Button>
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="max-sm:size-11" aria-label="More account actions" disabled={busy}>
-            <MoreVertical aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60">
-          {system && person.isActive && (
-            <DropdownMenuItem onSelect={() => void sendCode(system)}>
-              <KeyRound aria-hidden="true" />
-              Send new temporary password
-            </DropdownMenuItem>
-          )}
-          {system && !self && person.isActive && (
-            <DropdownMenuItem disabled={noDevices} onSelect={() => setConfirm('sessions')}>
-              <LogOut aria-hidden="true" />
-              {noDevices ? 'End all sessions (no devices signed in)' : 'End all sessions'}
-            </DropdownMenuItem>
-          )}
-          {system && canSetStatus && (
-            <DropdownMenuItem
-              onSelect={() =>
-                person.isActive
-                  ? setConfirm('deactivate')
-                  : void run(
-                      () => setPersonActive(person.id, system, true),
-                      `${person.name} can sign in again.`,
-                      "We couldn't reactivate this account.",
-                    )
-              }
-            >
-              <Power aria-hidden="true" />
-              {person.isActive ? 'Deactivate' : 'Reactivate'}
-            </DropdownMenuItem>
-          )}
-          {canRemoveAll && (
-            <DropdownMenuItem onSelect={() => setConfirm('remove')}>
-              <UserRoundX aria-hidden="true" />
-              Remove from all systems
-            </DropdownMenuItem>
-          )}
-          {canDelete && (
-            <>
-              {system && <DropdownMenuSeparator />}
-              <DropdownMenuItem
-                variant="destructive"
-                disabled={sharedWith.length > 0}
-                onSelect={() => setConfirm('delete')}
-                className="flex-wrap"
-              >
-                <Trash2 aria-hidden="true" />
-                Delete account
-                {sharedWith.length > 0 && (
-                  <span className="basis-full pl-6 text-caption font-normal text-muted-foreground">
-                    Shared with {orList(sharedWith)}
-                  </span>
-                )}
+      {hasMenu && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" className="max-sm:size-11" aria-label="More account actions" disabled={busy}>
+              <MoreVertical aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60">
+            {showSendCode && system && (
+              <DropdownMenuItem onSelect={() => void sendCode(system)}>
+                <KeyRound aria-hidden="true" />
+                Send new temporary password
               </DropdownMenuItem>
-            </>
-          )}
-          {!system && !canDelete && (
-            <DropdownMenuItem disabled>{mayAct ? 'No actions for this account' : SYSTEM_ADMIN_HANDLES}</DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            )}
+            {showEndSessions && (
+              <DropdownMenuItem disabled={noDevices} onSelect={() => setConfirm('sessions')}>
+                <LogOut aria-hidden="true" />
+                {noDevices ? 'End all sessions (no devices signed in)' : 'End all sessions'}
+              </DropdownMenuItem>
+            )}
+            {showSetStatus && system && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  person.isActive
+                    ? setConfirm('deactivate')
+                    : void run(
+                        () => setPersonActive(person.id, system, true),
+                        `${person.name} can sign in again.`,
+                        "We couldn't reactivate this account.",
+                      )
+                }
+              >
+                <Power aria-hidden="true" />
+                {person.isActive ? 'Deactivate' : 'Reactivate'}
+              </DropdownMenuItem>
+            )}
+            {canRemoveAll && (
+              <DropdownMenuItem onSelect={() => setConfirm('remove')}>
+                <UserRoundX aria-hidden="true" />
+                Remove from all systems
+              </DropdownMenuItem>
+            )}
+            {canDelete && (
+              <>
+                {system && <DropdownMenuSeparator />}
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={sharedWith.length > 0}
+                  onSelect={() => setConfirm('delete')}
+                  className="flex-wrap"
+                >
+                  <Trash2 aria-hidden="true" />
+                  Delete account
+                  {sharedWith.length > 0 && (
+                    <span className="basis-full pl-6 text-caption font-normal text-muted-foreground">
+                      Shared with {orList(sharedWith)}
+                    </span>
+                  )}
+                </DropdownMenuItem>
+              </>
+            )}
+            {!mayAct && <DropdownMenuItem disabled>{SYSTEM_ADMIN_HANDLES}</DropdownMenuItem>}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
       {system && (
         <EditDetailsDialog

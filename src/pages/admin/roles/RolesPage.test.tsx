@@ -419,8 +419,16 @@ describe('ceilings (suite spec 0024)', () => {
     renderAt('/admin/roles/VRMS/ADMIN');
     expect(await screen.findByText("The Admin role can't be changed. Make a copy to start a custom role.")).toBeInTheDocument();
     expect(screen.queryAllByRole('switch')).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: 'More role actions' }));
+    // The menu then holds only the phone's Duplicate, so the ⋮ is hidden from sm up
+    const more = screen.getByRole('button', { name: 'More role actions' });
+    expect(more).toHaveClass('sm:hidden');
+    await user.click(more);
     expect(screen.queryByRole('menuitem', { name: /Reset to defaults/ })).toBeNull();
+  });
+
+  it('keeps the ⋮ from sm up when the role has Reset to defaults', async () => {
+    renderAt('/admin/roles/VRMS/MECHANIC');
+    expect(await screen.findByRole('button', { name: 'More role actions' })).not.toHaveClass('sm:hidden');
   });
 
   it('keeps a 409 ABOVE_ROLE_LEVEL message in the review, then drops the blocked change on close', async () => {
