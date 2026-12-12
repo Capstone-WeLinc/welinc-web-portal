@@ -536,6 +536,11 @@ export type RolePermission = {
   defaultRoles: string[];
   /** Suite spec 0024: only the Admin role may hold it. */
   adminOnly?: boolean;
+  /**
+   * The section inside its group, in catalog order, or null (or left out by an older welinc-auth)
+   * when the group has none. A group with subgroups has a switch on each of them, none on itself.
+   */
+  subgroup?: string | null;
 };
 
 /** Suite spec 0024, AC-7: why a role can't change or turn on a cell. */

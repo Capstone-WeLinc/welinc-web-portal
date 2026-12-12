@@ -354,7 +354,7 @@ function SystemRoles({
               role={role}
               draft={draft}
               onToggle={(key) => flip(role.code, key)}
-              onToggleGroup={(group) => setDraft((d) => toggleGroup(data, d, role.code, group))}
+              onToggleGroup={(group, subgroup) => setDraft((d) => toggleGroup(data, d, role.code, group, subgroup))}
               onMakeCustom={manages && !atLimit ? () => newFrom(role.code) : undefined}
               actions={actions}
               tab={tab}

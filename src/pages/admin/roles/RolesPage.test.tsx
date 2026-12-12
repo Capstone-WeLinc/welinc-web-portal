@@ -193,11 +193,12 @@ describe('RoleDetail (AC-3, AC-4, AC-6)', () => {
     expect(screen.getByRole('tab', { name: /^Permissions\s?1\/3$/ })).toBeInTheDocument();
   });
 
-  it('opens the first group, folds the rest with a preview, and opens them all', async () => {
+  it('starts with every group folded with its count and a preview, and opens them all', async () => {
     const user = userEvent.setup();
     renderAt('/admin/roles/VRMS/ADMIN');
     const tickets = await screen.findByRole('button', { name: /^Tickets\s?, 2 of 2 allowed/ });
-    expect(tickets).toHaveAttribute('aria-expanded', 'true');
+    expect(tickets).toHaveAttribute('aria-expanded', 'false');
+    expect(within(tickets).getByText('2 of 2 on')).toBeInTheDocument();
     const admin = screen.getByRole('button', { name: /^Admin\s?, 1 of 1 allowed, all locked\s?Manage the team/ });
     expect(admin).toHaveAttribute('aria-expanded', 'false');
     await user.click(screen.getByRole('button', { name: 'Open all' }));
@@ -242,7 +243,8 @@ describe('RoleDetail (AC-3, AC-4, AC-6)', () => {
     renderAt('/admin/roles/VRMS/MECHANIC', me({ suiteAdmin: false, adminOf: ['VRMS'] }));
     await screen.findByRole('heading', { level: 2, name: 'Mechanic' });
     expect(screen.queryByRole('switch')).toBeNull();
-    const row = (label: string) => screen.getByText(label).closest('li') as HTMLElement;
+    // The folded header's preview names the label too; the row is the one inside a list item
+    const row = (label: string) => screen.getAllByText(label).map((el) => el.closest('li')).find(Boolean) as HTMLElement;
     expect(within(row('See tickets assigned to you')).getByText('On')).toBeInTheDocument();
     expect(within(row('See costs')).getByText('Off')).toBeInTheDocument();
     expect(screen.queryByText(/unsaved/)).toBeNull();

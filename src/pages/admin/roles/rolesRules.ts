@@ -258,12 +258,45 @@ export function lockedWords(locked: number, total: number): string | null {
   return locked === total ? 'All locked' : `${locked} locked`;
 }
 
+/** A group's permissions split by subgroup, in catalog order. */
+export type Subgroup<P> = { name: string; permissions: P[] };
+
 /**
- * Pressing a group's switch: off or mixed turns on every cell that can change, on turns them all
- * off. Blocked cells are left alone, and a cell back at its saved value leaves the draft.
+ * A group's subgroups in the order their first key comes, or null when the group has none (its
+ * header then carries the switch). A key without one, which welinc-auth refuses, gets "Other".
  */
-export function toggleGroup(data: RolesData, draft: MatrixDraft, role: string, group: string): MatrixDraft {
-  const permissions = data.groups.find((g) => g.name === group)?.permissions ?? [];
+export function subgroupsOf<P extends { subgroup?: string | null }>(permissions: P[]): Subgroup<P>[] | null {
+  if (!permissions.some((p) => p.subgroup)) return null;
+  const list: Subgroup<P>[] = [];
+  for (const p of permissions) {
+    const name = p.subgroup || 'Other';
+    let sub = list.find((s) => s.name === name);
+    if (!sub) {
+      sub = { name, permissions: [] };
+      list.push(sub);
+    }
+    sub.permissions.push(p);
+  }
+  return list;
+}
+
+/**
+ * Pressing a group's switch, or a subgroup's when `subgroup` is set: off or mixed turns on every
+ * cell that can change, on turns them all off. Blocked cells are left alone, and a cell back at its
+ * saved value leaves the draft. A group with subgroups has no switch of its own, so pressing it by
+ * name alone changes nothing.
+ */
+export function toggleGroup(
+  data: RolesData,
+  draft: MatrixDraft,
+  role: string,
+  group: string,
+  subgroup?: string,
+): MatrixDraft {
+  const all = data.groups.find((g) => g.name === group)?.permissions ?? [];
+  const subs = subgroupsOf(all);
+  if (subs && subgroup === undefined) return draft;
+  const permissions = subs ? (subs.find((s) => s.name === subgroup)?.permissions ?? []) : all;
   const { state } = groupSwitch(data, draft, role, permissions);
   if (state === null) return draft;
   const target = state !== 'on';

@@ -1,7 +1,6 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { ChevronRight, Lock, Search, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Meter } from "@/components/ui/meter";
 import { Switch } from "@/components/ui/switch";
 import type { BlockReason, PermissionMatrix, RolesData } from "@/lib/adminApi";
 import { cn } from "@/lib/utils";
@@ -19,21 +18,24 @@ import {
   groupSummary,
   groupSwitch,
   lockedWords,
-  type GroupSwitchState,
+  subgroupsOf,
 } from "./rolesRules";
 
 const FILTER_DELAY_MS = 300;
 
 /**
  * Suite spec 0018, child 0001 AC-4 and AC-6: one role's permissions in catalog groups that fold.
- * The first group is open the first time a role opens (the parent remounts this per role). Each
+ * Every group and subgroup starts folded (the parent remounts this per role); each header shows
+ * "x of y on" and keeps its switch, so a whole group or subgroup can change without opening it. Each
  * row has its description under the label and a switch labelled by the label; a blocked cell says
  * why in words instead (suite spec 0024, AC-8); a changed row is marked "Not saved". A viewer who can't edit reads
  * "On" or "Off" instead of switches. "Find a permission" (AC-5) keeps only matching rows and opens
  * their groups while it holds text; the folds underneath stay as they were, so clearing it brings
  * them back. The text lives here only, never in the address or the draft. Each header also has a
- * switch for the whole group (`toggleGroup`), beside the fold button and never inside it. It is
- * hidden while the filter holds text, since it would change rows you can't see.
+ * switch for the whole group (`toggleGroup`), beside the fold button and never inside it. A group
+ * whose keys have subgroups (Tickets) has no switch on its header: each subgroup has a small
+ * heading inside the fold with its own switch instead, so one press never takes in the whole group.
+ * Every switch is hidden while the filter holds text, since it would change rows you can't see.
  */
 export function PermissionGroups({
   data,
@@ -49,15 +51,18 @@ export function PermissionGroups({
   role: string;
   draft: MatrixDraft;
   onToggle: (key: string) => void;
-  /** Turns a whole group on or off in the draft. */
-  onToggleGroup: (group: string) => void;
+  /** Turns a whole group, or one subgroup of it, on or off in the draft. */
+  onToggleGroup: (group: string, subgroup?: string) => void;
   /** Opens New role from this role; set only when the viewer can make one now. */
   onMakeCustom?: () => void;
 }) {
-  const [open, setOpen] = useState<Set<string>>(
-    () => new Set(data.groups.slice(0, 1).map((g) => g.name)),
-  );
-  const allOpen = data.groups.every((g) => open.has(g.name));
+  // Every group and subgroup starts folded; a fold key is the group name, or "group/subgroup"
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const foldKeys = data.groups.flatMap((g) => [
+    g.name,
+    ...(subgroupsOf(g.permissions) ?? []).map((sub) => foldKey(g.name, sub.name)),
+  ]);
+  const allOpen = foldKeys.every((k) => open.has(k));
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const filterId = useId();
@@ -113,7 +118,7 @@ export function PermissionGroups({
             className="ml-auto"
             onClick={() =>
               setOpen(
-                allOpen ? new Set() : new Set(data.groups.map((g) => g.name)),
+                allOpen ? new Set() : new Set(foldKeys),
               )
             }
           >
@@ -147,6 +152,7 @@ export function PermissionGroups({
                 data.groups.find((g) => g.name === group.name)?.permissions ??
                 group.permissions
               }
+              data={data}
               matrix={matrix}
               role={role}
               draft={draft}
@@ -154,13 +160,12 @@ export function PermissionGroups({
               onMakeCustom={onMakeCustom}
               open={filtering || open.has(group.name)}
               onFlip={() => (filtering ? undefined : flip(group.name))}
+              subOpen={(sub) => filtering || open.has(foldKey(group.name, sub))}
+              onSubFlip={(sub) => (filtering ? undefined : flip(foldKey(group.name, sub)))}
               onToggle={onToggle}
-              whole={
+              onPress={
                 switches
-                  ? {
-                      ...groupSwitch(data, draft, role, group.permissions),
-                      onPress: () => onToggleGroup(group.name),
-                    }
+                  ? (subgroup?: string) => onToggleGroup(group.name, subgroup)
                   : undefined
               }
             />
@@ -171,43 +176,84 @@ export function PermissionGroups({
   );
 }
 
+type Permission = RolesData["groups"][number]["permissions"][number];
+
+const foldKey = (group: string, subgroup: string) => `${group}/${subgroup}`;
+
+/** "4 of 9 on": a fold's count beside its name, shown whether it is open or not. */
+function OnCount({ allowed, total }: { allowed: number; total: number }) {
+  return (
+    <span aria-hidden="true" className="w-24 shrink-0 text-right text-caption whitespace-nowrap text-muted-strong tabular-nums">
+      {allowed} of {total} on
+    </span>
+  );
+}
+
 function Group({
   name,
   permissions,
   all,
+  data,
   matrix,
   role,
   draft,
   open,
   onFlip,
+  subOpen,
+  onSubFlip,
   onToggle,
   reasonFor,
   onMakeCustom,
-  whole,
+  onPress,
 }: {
   name: string;
-  permissions: RolesData["groups"][number]["permissions"];
+  permissions: Permission[];
   /** The whole group, for "allowed/total" and the preview while the filter hides rows. */
-  all: RolesData["groups"][number]["permissions"];
+  all: Permission[];
+  data: RolesData;
   matrix: PermissionMatrix;
   role: string;
   draft: MatrixDraft;
   open: boolean;
   onFlip: () => void;
+  /** Whether a subgroup's fold is open, and its press. */
+  subOpen: (subgroup: string) => boolean;
+  onSubFlip: (subgroup: string) => void;
   onToggle: (key: string) => void;
   reasonFor: (key: string) => BlockReason | null;
   onMakeCustom?: () => void;
-  /** The switch for the whole group; left out for a viewer who can't edit and while filtering. */
-  whole?: {
-    state: GroupSwitchState | null;
-    locked: number;
-    onPress: () => void;
-  };
+  /**
+   * Presses the group's switch, or a subgroup's (by name); left out for a viewer who can't edit
+   * and while filtering, which hides every switch.
+   */
+  onPress?: (subgroup?: string) => void;
 }) {
   const bodyId = useId();
   const lockedId = useId();
   const summary = groupSummary(matrix, draft, role, all);
+  const whole = onPress ? groupSwitch(data, draft, role, all) : null;
   const locked = whole ? lockedWords(whole.locked, all.length) : null;
+  // Built from the full group, so a subgroup's switch and count never follow the filter
+  const subgroups = subgroupsOf(all);
+  const shown = subgroups
+    ?.map((sub) => ({
+      ...sub,
+      rows: permissions.filter((p) => sub.permissions.includes(p)),
+    }))
+    .filter((sub) => sub.rows.length > 0);
+  const row = (p: Permission) => (
+    <Row
+      key={p.key}
+      label={p.label}
+      description={p.description}
+      blocked={reasonFor(p.key)}
+      onMakeCustom={onMakeCustom}
+      value={shownValue(matrix, draft, role, p.key)}
+      changed={draft[cellId(role, p.key)] !== undefined}
+      editable={matrix.canEdit}
+      onToggle={() => onToggle(p.key)}
+    />
+  );
   return (
     <section
       aria-label={name}
@@ -243,9 +289,7 @@ function Group({
                     </span>
                   )}
                 </span>
-                <span aria-hidden="true" className="w-35.5 shrink-0 max-sm:w-24">
-                  <Meter value={summary.allowed} max={summary.total} label={`${name} allowed`} className="gap-2.5" />
-                </span>
+                <OnCount allowed={summary.allowed} total={summary.total} />
                 <span className="sr-only">
                   , {summary.allowed} of {summary.total} allowed
                   {locked && `, ${locked.toLowerCase()}`}
@@ -260,14 +304,15 @@ function Group({
           </button>
         </h3>
         {whole && (
-          // Kept when nothing can change, so the meters line up from group to group
+          // Kept when nothing can change, and on a group with subgroups (whose switches sit on
+          // each subgroup), so the meters line up from group to group
           <div className="flex w-16 shrink-0 items-center">
-            {whole.state && (
+            {whole.state && !subgroups && (
               <GroupSwitch
                 state={whole.state}
                 label={`All ${name} permissions`}
                 describedBy={locked ? lockedId : undefined}
-                onPress={whole.onPress}
+                onPress={() => onPress?.()}
               />
             )}
           </div>
@@ -280,21 +325,114 @@ function Group({
         inert={!open}
       >
         <div className="min-h-0 overflow-hidden">
-          <ul className="divide-y divide-divider border-t border-divider">
-            {permissions.map((p) => (
-              <Row
-                key={p.key}
-                label={p.label}
-                description={p.description}
-                blocked={reasonFor(p.key)}
-                onMakeCustom={onMakeCustom}
-                value={shownValue(matrix, draft, role, p.key)}
-                changed={draft[cellId(role, p.key)] !== undefined}
-                editable={matrix.canEdit}
-                onToggle={() => onToggle(p.key)}
-              />
-            ))}
-          </ul>
+          {shown ? (
+            shown.map((sub) => (
+              <SubgroupSection
+                key={sub.name}
+                name={sub.name}
+                all={sub.permissions}
+                data={data}
+                matrix={matrix}
+                role={role}
+                draft={draft}
+                open={subOpen(sub.name)}
+                onFlip={() => onSubFlip(sub.name)}
+                onPress={onPress ? () => onPress(sub.name) : undefined}
+              >
+                {sub.rows.map(row)}
+              </SubgroupSection>
+            ))
+          ) : (
+            <ul className="divide-y divide-divider border-t border-divider">
+              {permissions.map(row)}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * A subgroup inside a group's fold, folded at first: a heading button (chevron, name, "x of y on",
+ * how many are locked) that opens its rows, and beside it, never inside it, the subgroup's own
+ * switch (draft only, skips blocked cells, none when nothing in it can change).
+ */
+function SubgroupSection({
+  name,
+  all,
+  data,
+  matrix,
+  role,
+  draft,
+  open,
+  onFlip,
+  onPress,
+  children,
+}: {
+  name: string;
+  /** Every key of the subgroup, whatever the filter shows. */
+  all: Permission[];
+  data: RolesData;
+  matrix: PermissionMatrix;
+  role: string;
+  draft: MatrixDraft;
+  open: boolean;
+  onFlip: () => void;
+  onPress?: () => void;
+  children: ReactNode;
+}) {
+  const bodyId = useId();
+  const lockedId = useId();
+  const summary = groupSummary(matrix, draft, role, all);
+  const sub = onPress ? groupSwitch(data, draft, role, all) : null;
+  const locked = sub ? lockedWords(sub.locked, all.length) : null;
+  return (
+    <section aria-label={name} className="border-t border-divider">
+      <div className="flex items-center gap-3 bg-table-head pr-5 transition-colors hover:bg-accent">
+        <h4 className="min-w-0 flex-1">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={onFlip}
+            className="flex min-h-11 w-full items-center gap-2.5 py-2 pl-13 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset max-sm:pl-5"
+          >
+            <ChevronRight
+              aria-hidden="true"
+              className={cn(
+                "size-3.5 shrink-0 text-muted-strong transition-transform duration-(--duration-fold) ease-enter motion-reduce:transition-none",
+                open && "rotate-90",
+              )}
+            />
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <span className="text-small font-semibold break-words text-foreground">{name}</span>
+              {locked && (
+                <span aria-hidden="true" className="flex items-center gap-1 text-caption font-normal text-muted-strong">
+                  <Lock className="size-3 shrink-0" />
+                  <span id={lockedId}>{locked}</span>
+                </span>
+              )}
+            </span>
+            <OnCount allowed={summary.allowed} total={summary.total} />
+            <span className="sr-only">
+              , {summary.allowed} of {summary.total} allowed
+              {locked && `, ${locked.toLowerCase()}`}
+            </span>
+          </button>
+        </h4>
+        {sub?.state && onPress && (
+          <GroupSwitch
+            state={sub.state}
+            label={`All ${name} permissions`}
+            describedBy={locked ? lockedId : undefined}
+            onPress={onPress}
+          />
+        )}
+      </div>
+      <div id={bodyId} className="fold" data-open={open || undefined} inert={!open}>
+        <div className="min-h-0 overflow-hidden">
+          <ul className="divide-y divide-divider border-t border-divider">{children}</ul>
         </div>
       </div>
     </section>

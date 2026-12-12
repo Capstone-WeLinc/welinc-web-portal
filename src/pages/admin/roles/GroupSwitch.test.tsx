@@ -193,7 +193,8 @@ describe('the switch on a group header', () => {
     expect(whole('Tickets')).toHaveAttribute('aria-checked', 'true');
     await user.keyboard('{Enter}');
     expect(whole('Tickets')).toHaveAttribute('aria-checked', 'false');
-    expect(fold).toHaveAttribute('aria-expanded', 'true');
+    // Groups start folded, and the switch never opens one
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('needs the note when the group takes rights away, and saves it all in one call', async () => {
