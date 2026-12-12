@@ -53,6 +53,7 @@ export function RoleDetail({
   role,
   draft,
   onToggle,
+  onToggleGroup,
   onMakeCustom,
   actions,
   tab,
@@ -65,6 +66,7 @@ export function RoleDetail({
   role: RoleSummary;
   draft: MatrixDraft;
   onToggle: (key: string) => void;
+  onToggleGroup: (group: string) => void;
   /** Suite spec 0024: opens New role from this role, from a cell it can never hold. */
   onMakeCustom?: () => void;
   /** Set only for a suite admin on a system with permissions. */
@@ -119,6 +121,7 @@ export function RoleDetail({
                 role={role.code}
                 draft={draft}
                 onToggle={onToggle}
+                onToggleGroup={onToggleGroup}
                 onMakeCustom={onMakeCustom}
               />
             </TabsContent>

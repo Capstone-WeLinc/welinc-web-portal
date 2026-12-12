@@ -10,11 +10,16 @@ import {
   shownValue,
   type MatrixDraft,
 } from "../permissions/matrixDraft";
+import { GroupSwitch } from "./GroupSwitch";
 import {
+  allLocked,
   blockedWords,
   blockReason,
   filterGroups,
   groupSummary,
+  groupSwitch,
+  lockedWords,
+  type GroupSwitchState,
 } from "./rolesRules";
 
 const FILTER_DELAY_MS = 300;
@@ -26,7 +31,9 @@ const FILTER_DELAY_MS = 300;
  * why in words instead (suite spec 0024, AC-8); a changed row is marked "Not saved". A viewer who can't edit reads
  * "On" or "Off" instead of switches. "Find a permission" (AC-5) keeps only matching rows and opens
  * their groups while it holds text; the folds underneath stay as they were, so clearing it brings
- * them back. The text lives here only, never in the address or the draft.
+ * them back. The text lives here only, never in the address or the draft. Each header also has a
+ * switch for the whole group (`toggleGroup`), beside the fold button and never inside it. It is
+ * hidden while the filter holds text, since it would change rows you can't see.
  */
 export function PermissionGroups({
   data,
@@ -34,6 +41,7 @@ export function PermissionGroups({
   role,
   draft,
   onToggle,
+  onToggleGroup,
   onMakeCustom,
 }: {
   data: RolesData;
@@ -41,6 +49,8 @@ export function PermissionGroups({
   role: string;
   draft: MatrixDraft;
   onToggle: (key: string) => void;
+  /** Turns a whole group on or off in the draft. */
+  onToggleGroup: (group: string) => void;
   /** Opens New role from this role; set only when the viewer can make one now. */
   onMakeCustom?: () => void;
 }) {
@@ -58,6 +68,7 @@ export function PermissionGroups({
   }, [text]);
 
   const filtering = q !== "";
+  const switches = matrix.canEdit && !filtering && !allLocked(data, role);
   const groups = filterGroups(data.groups, q);
   const clear = () => {
     setText("");
@@ -144,6 +155,14 @@ export function PermissionGroups({
               open={filtering || open.has(group.name)}
               onFlip={() => (filtering ? undefined : flip(group.name))}
               onToggle={onToggle}
+              whole={
+                switches
+                  ? {
+                      ...groupSwitch(data, draft, role, group.permissions),
+                      onPress: () => onToggleGroup(group.name),
+                    }
+                  : undefined
+              }
             />
           ))}
         </div>
@@ -164,6 +183,7 @@ function Group({
   onToggle,
   reasonFor,
   onMakeCustom,
+  whole,
 }: {
   name: string;
   permissions: RolesData["groups"][number]["permissions"];
@@ -177,47 +197,82 @@ function Group({
   onToggle: (key: string) => void;
   reasonFor: (key: string) => BlockReason | null;
   onMakeCustom?: () => void;
+  /** The switch for the whole group; left out for a viewer who can't edit and while filtering. */
+  whole?: {
+    state: GroupSwitchState | null;
+    locked: number;
+    onPress: () => void;
+  };
 }) {
   const bodyId = useId();
+  const lockedId = useId();
   const summary = groupSummary(matrix, draft, role, all);
+  const locked = whole ? lockedWords(whole.locked, all.length) : null;
   return (
     <section
       aria-label={name}
       className="overflow-hidden rounded-xl bg-card shadow-card"
     >
-      <h3>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={bodyId}
-          onClick={onFlip}
-          className="flex min-h-14 w-full items-start gap-3 px-5 py-4 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-        >
-          <ChevronRight
-            aria-hidden="true"
-            className={cn(
-              "mt-0.75 mr-1 size-4 shrink-0 text-muted-strong transition-transform duration-(--duration-fold) ease-enter motion-reduce:transition-none",
-              open && "rotate-90",
-            )}
-          />
-          <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="flex items-center gap-3">
-              <span className="min-w-0 flex-1 text-group text-foreground">{name}</span>
-              <span aria-hidden="true" className="w-35.5 shrink-0 max-sm:w-24">
-                <Meter value={summary.allowed} max={summary.total} label={`${name} allowed`} className="gap-2.5" />
+      <div className="flex items-center transition-colors hover:bg-accent">
+        <h3 className="min-w-0 flex-1">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={onFlip}
+            className="flex min-h-14 w-full items-start gap-3 px-5 py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          >
+            <ChevronRight
+              aria-hidden="true"
+              className={cn(
+                "mt-0.75 mr-1 size-4 shrink-0 text-muted-strong transition-transform duration-(--duration-fold) ease-enter motion-reduce:transition-none",
+                open && "rotate-90",
+              )}
+            />
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="flex items-center gap-3">
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5">
+                  <span className="text-group text-foreground">{name}</span>
+                  {locked && (
+                    <span
+                      aria-hidden="true"
+                      className="flex items-center gap-1 text-caption font-normal text-muted-strong"
+                    >
+                      <Lock className="size-3 shrink-0" />
+                      <span id={lockedId}>{locked}</span>
+                    </span>
+                  )}
+                </span>
+                <span aria-hidden="true" className="w-35.5 shrink-0 max-sm:w-24">
+                  <Meter value={summary.allowed} max={summary.total} label={`${name} allowed`} className="gap-2.5" />
+                </span>
+                <span className="sr-only">
+                  , {summary.allowed} of {summary.total} allowed
+                  {locked && `, ${locked.toLowerCase()}`}
+                </span>
               </span>
-              <span className="sr-only">
-                , {summary.allowed} of {summary.total} allowed
-              </span>
+              {!open && (
+                <span className="truncate text-small text-muted-foreground">
+                  {summary.preview}
+                </span>
+              )}
             </span>
-            {!open && (
-              <span className="truncate text-small text-muted-foreground">
-                {summary.preview}
-              </span>
+          </button>
+        </h3>
+        {whole && (
+          // Kept when nothing can change, so the meters line up from group to group
+          <div className="flex w-16 shrink-0 items-center">
+            {whole.state && (
+              <GroupSwitch
+                state={whole.state}
+                label={`All ${name} permissions`}
+                describedBy={locked ? lockedId : undefined}
+                onPress={whole.onPress}
+              />
             )}
-          </span>
-        </button>
-      </h3>
+          </div>
+        )}
+      </div>
       <div
         id={bodyId}
         className="fold"

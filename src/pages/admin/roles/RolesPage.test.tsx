@@ -198,7 +198,7 @@ describe('RoleDetail (AC-3, AC-4, AC-6)', () => {
     renderAt('/admin/roles/VRMS/ADMIN');
     const tickets = await screen.findByRole('button', { name: /^Tickets\s?, 2 of 2 allowed/ });
     expect(tickets).toHaveAttribute('aria-expanded', 'true');
-    const admin = screen.getByRole('button', { name: /^Admin\s?, 1 of 1 allowed\s?Manage the team/ });
+    const admin = screen.getByRole('button', { name: /^Admin\s?, 1 of 1 allowed, all locked\s?Manage the team/ });
     expect(admin).toHaveAttribute('aria-expanded', 'false');
     await user.click(screen.getByRole('button', { name: 'Open all' }));
     expect(admin).toHaveAttribute('aria-expanded', 'true');

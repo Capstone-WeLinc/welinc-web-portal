@@ -43,6 +43,7 @@ import {
   rolesHref,
   storedChanges,
   storedCurrent,
+  toggleGroup,
   toMatrix,
   withCreatedRole,
   withUpdatedRole,
@@ -353,6 +354,7 @@ function SystemRoles({
               role={role}
               draft={draft}
               onToggle={(key) => flip(role.code, key)}
+              onToggleGroup={(group) => setDraft((d) => toggleGroup(data, d, role.code, group))}
               onMakeCustom={manages && !atLimit ? () => newFrom(role.code) : undefined}
               actions={actions}
               tab={tab}
