@@ -179,6 +179,17 @@ describe('the more actions menu (AC-8)', () => {
     expect(await openMenu()).toEqual(['Send new temporary password']);
   });
 
+  it('shows no ⋮ on an inactive suite admin, where every item would be hidden', () => {
+    render(<PersonHeaderActions person={person({ suiteAdmin: true, isActive: false })} me={me()} catalog={catalog} actions={actions()} />);
+    expect(screen.getByRole('button', { name: 'Edit details' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More account actions' })).not.toBeInTheDocument();
+  });
+
+  it('shows no ⋮ on your own inactive page', () => {
+    render(<PersonHeaderActions person={person({ id: 'me', isActive: false })} me={me()} catalog={catalog} actions={actions()} />);
+    expect(screen.queryByRole('button', { name: 'More account actions' })).not.toBeInTheDocument();
+  });
+
   it('hides Deactivate and Delete on a suite admin', async () => {
     render(<PersonHeaderActions person={person({ suiteAdmin: true })} me={me()} catalog={catalog} actions={actions()} />);
     expect(await openMenu()).toEqual(['Send new temporary password', 'End all sessions']);
@@ -209,10 +220,10 @@ describe('a person with no role (AC-17)', () => {
     expect(await openMenu()).toEqual(['Their system admin handles this.']);
   });
 
-  it('says there are no actions on your own page when you hold no role', async () => {
+  it('shows no ⋮ on your own page when you hold no role: the menu would be empty', () => {
     const none = person({ id: 'me', roles: [], otherSystems: [], suiteAdmin: true });
     render(<PersonHeaderActions person={none} me={me({ suiteAdmin: true, adminOf: [] })} catalog={catalog} actions={actions()} />);
-    expect(await openMenu()).toEqual(['No actions for this account']);
+    expect(screen.queryByRole('button', { name: 'More account actions' })).not.toBeInTheDocument();
   });
 });
 
