@@ -230,6 +230,53 @@ export function resetToDefaults(
   return { draft: next, changed };
 }
 
+// ---- the group switch -------------------------------------------------------------------------
+
+export type GroupSwitchState = 'on' | 'off' | 'mixed';
+
+/**
+ * A group's switch for one role: `state` over the cells that can change (null when none can), and
+ * how many are blocked. Blocked cells never count toward the state, so a group whose free cells
+ * are all on reads as on and the next press turns them off.
+ */
+export function groupSwitch(
+  data: RolesData,
+  draft: MatrixDraft,
+  role: string,
+  permissions: { key: string }[],
+): { state: GroupSwitchState | null; locked: number } {
+  const free = permissions.filter((p) => !blockReason(data, role, p.key));
+  const on = free.filter((p) => draft[cellId(role, p.key)] ?? data.cells[role]?.includes(p.key) ?? false).length;
+  const locked = permissions.length - free.length;
+  if (free.length === 0) return { state: null, locked };
+  return { state: on === free.length ? 'on' : on === 0 ? 'off' : 'mixed', locked };
+}
+
+/** "2 locked" beside the group's name, "All locked", or null when every cell can change. */
+export function lockedWords(locked: number, total: number): string | null {
+  if (locked === 0) return null;
+  return locked === total ? 'All locked' : `${locked} locked`;
+}
+
+/**
+ * Pressing a group's switch: off or mixed turns on every cell that can change, on turns them all
+ * off. Blocked cells are left alone, and a cell back at its saved value leaves the draft.
+ */
+export function toggleGroup(data: RolesData, draft: MatrixDraft, role: string, group: string): MatrixDraft {
+  const permissions = data.groups.find((g) => g.name === group)?.permissions ?? [];
+  const { state } = groupSwitch(data, draft, role, permissions);
+  if (state === null) return draft;
+  const target = state !== 'on';
+  const next = { ...draft };
+  for (const p of permissions) {
+    if (blockReason(data, role, p.key)) continue;
+    const id = cellId(role, p.key);
+    if ((data.cells[role]?.includes(p.key) ?? false) === target) delete next[id];
+    else next[id] = target;
+  }
+  return next;
+}
+
 /** AC-7: the bar's sub line, "Chief mechanic and Parts clerk · affects 8 people". */
 export function barSubline(touched: RoleSummary[]): string | undefined {
   if (touched.length === 0) return undefined;
