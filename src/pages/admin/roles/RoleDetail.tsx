@@ -66,7 +66,7 @@ export function RoleDetail({
   role: RoleSummary;
   draft: MatrixDraft;
   onToggle: (key: string) => void;
-  onToggleGroup: (group: string) => void;
+  onToggleGroup: (group: string, subgroup?: string) => void;
   /** Suite spec 0024: opens New role from this role, from a cell it can never hold. */
   onMakeCustom?: () => void;
   /** Set only for a suite admin on a system with permissions. */
@@ -113,7 +113,7 @@ export function RoleDetail({
           </div>
           {withPermissions && (
             <TabsContent value="permissions">
-              {/* Remounted per role, so each role opens with its first group open (AC-4) */}
+              {/* Remounted per role, so each role opens with every group folded (AC-4) */}
               <PermissionGroups
                 key={role.code}
                 data={data}
