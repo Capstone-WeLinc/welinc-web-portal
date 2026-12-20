@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useState, type FormEvent } from 'react';
 import { KeyRound, LockOpen, LogOut, MoreVertical, Power, RotateCcw, Send, Trash2, UserRoundX } from 'lucide-react';
 import {
@@ -279,9 +280,9 @@ export function PersonHeaderActions({
           title={`Deactivate ${person.name}?`}
           body={
             offOnly
-              ? `They lose their ${system} roles and can't open ${system} until you reactivate them. ${orList(personSystems(person).filter((s) => s !== system))} stays as it is.`
+              ? `They lose their ${systemLabel(system)} roles and can't open ${systemLabel(system)} until you reactivate them. ${orList(personSystems(person).filter((s) => s !== system))} stays as it is.`
               : personSystems(person).length > 1
-              ? `They are signed out at once and can't sign in to any system (${personSystems(person).join(', ')}) until someone reactivates them.`
+              ? `They are signed out at once and can't sign in to any system (${personSystems(person).map(systemLabel).join(', ')}) until someone reactivates them.`
               : 'They’re signed out now and can’t sign in until reactivated. Their open work gets flagged for reassignment.'
           }
           action="Deactivate"
@@ -289,7 +290,7 @@ export function PersonHeaderActions({
           onConfirm={() =>
             run(
               () => setPersonActive(person.id, system, false),
-              offOnly ? `${person.name} has no access to ${system} now.` : `${person.name} is deactivated.`,
+              offOnly ? `${person.name} has no access to ${systemLabel(system)} now.` : `${person.name} is deactivated.`,
               "We couldn't deactivate this account.",
             )
           }
@@ -319,7 +320,7 @@ export function PersonHeaderActions({
           open={confirm === 'remove'}
           onOpenChange={(open) => !open && setConfirm(null)}
           title={`Remove ${person.name} from every system?`}
-          body={`They lose every role in ${personSystems(person).join(', ')} and are signed out at once. Their account stays, with no access, until a system admin gives it back.`}
+          body={`They lose every role in ${personSystems(person).map(systemLabel).join(', ')} and are signed out at once. Their account stays, with no access, until a system admin gives it back.`}
           action="Remove from all systems"
           destructive
           guard={{ personId: person.id, systems: personSystems(person), anyway: 'Remove anyway' }}

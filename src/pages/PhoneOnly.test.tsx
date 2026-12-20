@@ -68,7 +68,7 @@ describe("spec 0014 phone only people at the portal", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("words the app line by its release flag", () => {
-    expect(appLine(phone("VMMS", true))).toBe("VMMS is on the WeLinc mobile app");
+    expect(appLine(phone("VMMS", true))).toBe("VMMMS is on the WeLinc mobile app");
     expect(appLine(phone("BMS", false))).toBe("BMS is coming to the WeLinc mobile app");
   });
 
@@ -88,7 +88,7 @@ describe("spec 0014 phone only people at the portal", () => {
   it("shows a card per phone system with no link, the roles, and Sign out", async () => {
     serve({ user: USER, systems: [], mobileSystems: [phone("BMS", false), phone("VMMS", true)] });
     renderPortal("/");
-    expect(await screen.findByText("VMMS is on the WeLinc mobile app")).toBeTruthy();
+    expect(await screen.findByText("VMMMS is on the WeLinc mobile app")).toBeTruthy();
     expect(screen.getByText("BMS is coming to the WeLinc mobile app")).toBeTruthy();
     expect(screen.getByText("Your role doesn't use the web version.")).toBeTruthy();
     expect(screen.getAllByText("Mechanic")).toHaveLength(2);
@@ -100,7 +100,7 @@ describe("spec 0014 phone only people at the portal", () => {
   it("lists the phone only systems quietly under the launcher cards", async () => {
     serve({ user: USER, systems: [web("BMS"), web("VRMS")], mobileSystems: [phone("VMMS", true)] });
     renderPortal("/");
-    expect(await screen.findByText("On the mobile app: VMMS")).toBeTruthy();
+    expect(await screen.findByText("On the mobile app: VMMMS")).toBeTruthy();
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 
@@ -109,7 +109,7 @@ describe("spec 0014 phone only people at the portal", () => {
     renderPortal("/?error=APP_NOT_ALLOWED&system=VMMS");
     await waitFor(() =>
       expect(screen.getByRole("alert").textContent).toBe(
-        "Your role in VMMS uses the WeLinc mobile app, not the web",
+        "Your role in VMMMS uses the WeLinc mobile app, not the web",
       ),
     );
     expect(screen.getByRole("link", { name: "Back to your systems" }).getAttribute("href")).toBe("/");
@@ -131,6 +131,6 @@ describe("spec 0014 phone only people at the portal", () => {
     serve({ user: USER, systems: [], mobileSystems: [phone("VMMS", true)] });
     renderPortal("/?error=APP_NOT_ALLOWED&system=VMMS");
     await userEvent.setup().click(await screen.findByRole("link", { name: "Back to your systems" }));
-    expect(await screen.findByText("VMMS is on the WeLinc mobile app")).toBeTruthy();
+    expect(await screen.findByText("VMMMS is on the WeLinc mobile app")).toBeTruthy();
   });
 });

@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { API_BASE_URL } from './api';
 import { administers, type LauncherAnswer } from './auth';
 
@@ -43,8 +44,8 @@ export function pictureUrl(picture: string | null): string | null {
 /** "VMMS is on the WeLinc mobile app", or "coming to" while the app hasn't shipped (suite spec 0014, AC-7). */
 export function appLine(system: { system: string; app: { released: boolean } }): string {
   return system.app.released
-    ? `${system.system} is on the WeLinc mobile app`
-    : `${system.system} is coming to the WeLinc mobile app`;
+    ? `${systemLabel(system.system)} is on the WeLinc mobile app`
+    : `${systemLabel(system.system)} is coming to the WeLinc mobile app`;
 }
 
 /**
@@ -61,6 +62,7 @@ export function signedInSystems(answer: Pick<LauncherAnswer, 'systems' | 'mobile
  */
 export function signOutLine(systems?: readonly string[]): string {
   if (!systems || systems.length === 0) return "You'll need to sign in again.";
+  systems = systems.map(systemLabel);
   const list = systems.length === 1 ? systems[0] : `${systems.slice(0, -1).join(', ')} and ${systems[systems.length - 1]}`;
   return `You'll be signed out of ${list} on this browser, and need to sign in again to use ${systems.length === 1 ? 'it' : 'them'}.`;
 }
@@ -90,6 +92,7 @@ export function orderedSystems<T extends { system: string }>(systems: readonly T
 
 /** "For VRMS", "For VMMS and VRMS", "For BMS, VMMS and VRMS" (suite spec 0019, AC-3). */
 export function coversLine(systems: readonly string[]): string {
+  systems = systems.map(systemLabel);
   if (systems.length <= 1) return `For ${systems[0] ?? ''}`;
   return `For ${systems.slice(0, -1).join(', ')} and ${systems[systems.length - 1]}`;
 }

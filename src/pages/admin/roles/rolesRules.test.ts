@@ -82,7 +82,7 @@ const data: RolesData = {
 };
 
 describe('roleSystems and parseRoleSystem (AC-1, AC-2)', () => {
-  it('offers every system to a suite admin and only their own to a system admin, in VRMS, VMMS, BMS order', () => {
+  it('offers every system to a suite admin and only their own to a system admin, in VRMS, VMMMS, BMS order', () => {
     expect(roleSystems(me({ suiteAdmin: true }))).toEqual(['VRMS', 'VMMS', 'BMS']);
     expect(roleSystems(me({ adminOf: ['BMS', 'VRMS'] }))).toEqual(['VRMS', 'BMS']);
   });
@@ -119,7 +119,7 @@ describe('the role header (AC-3)', () => {
       'A custom role. You can rename or delete it. Works in the browser. The mobile app is for Mechanics and Chief mechanics.',
     );
     expect(roleHelp(data.roles[0], { ...data, system: 'VMMS', supportsCustomRoles: false })).toBe(
-      'VMMS sets what each role can do in its own app. You can give these roles to people here.',
+      'VMMMS sets what each role can do in its own app. You can give these roles to people here.',
     );
   });
 });

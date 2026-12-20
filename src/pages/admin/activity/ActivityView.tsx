@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import type { AdminMe } from '@/lib/admin';
 import { systemActivity } from '@/lib/adminApi';
 import { NoSystemScope, SystemSwitcher, Toolbar, ViewHeader } from '../AdminStates';
@@ -20,7 +21,7 @@ export function ActivityView({ me }: { me: AdminMe }) {
           scope.kind !== 'ok'
             ? undefined
             : system
-              ? `Sign ins and account changes of ${system} people.`
+              ? `Sign ins and account changes of ${systemLabel(system)} people.`
               : 'Sign ins and account changes across the suite.'
         }
       />
@@ -42,7 +43,7 @@ export function ActivityView({ me }: { me: AdminMe }) {
           reloadKey={system ?? 'all'}
           showPerson
           load={(cursor) => systemActivity(system, cursor)}
-          emptyMessage={system ? `Nothing recorded for ${system} yet.` : 'Nothing recorded yet.'}
+          emptyMessage={system ? `Nothing recorded for ${systemLabel(system)} yet.` : 'Nothing recorded yet.'}
         />
       )}
     </>

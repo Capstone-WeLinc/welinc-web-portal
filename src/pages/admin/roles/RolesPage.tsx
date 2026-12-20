@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -340,7 +341,7 @@ function SystemRoles({
             <ViewError
               kind="tile"
               subject="roles"
-              message={errorMessage(state.error, `We couldn't load the ${system} roles.`)}
+              message={errorMessage(state.error, `We couldn't load the ${systemLabel(system)} roles.`)}
               onRetry={() => setAttempt((n) => n + 1)}
             />
           </div>
@@ -450,7 +451,7 @@ function MissingRole({ system, first }: { system: SystemCode; first: string | un
       <p className="text-body text-foreground">This role doesn't exist or was deleted.</p>
       <Link to={rolesHref(system, first)} replace className={buttonVariants({ variant: 'outline', size: 'sm' })}>
         <ArrowLeft aria-hidden="true" />
-        {system} roles
+        {systemLabel(system)} roles
       </Link>
     </div>
   );

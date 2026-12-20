@@ -144,7 +144,7 @@ describe('Deactivate and Delete (AC-7 to AC-12)', () => {
       'http://localhost:8001/repairs/t1',
     );
     expect(within(items[0]).getByRole('link')).toHaveAttribute('target', '_blank');
-    expect(within(dialog).getByText("VMMS jobs aren't checked.")).toBeInTheDocument();
+    expect(within(dialog).getByText("VMMMS jobs aren't checked.")).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Deactivate anyway' }));
     expect(api.setPersonActive).toHaveBeenCalledWith('p1', 'VRMS', false);
   });

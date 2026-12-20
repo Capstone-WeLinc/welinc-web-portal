@@ -106,12 +106,12 @@ describe("launcher", () => {
 
   it("names only the systems you administer on the Suite management tile", () => {
     renderLauncher({ systems: [VRMS_ADMIN, VMMS_ADMIN] });
-    expect(within(tiles()[2]).getByText("For VMMS and VRMS")).toBeInTheDocument();
+    expect(within(tiles()[2]).getByText("For VMMMS and VRMS")).toBeInTheDocument();
   });
 
   it("covers every system for a suite admin with one temporary role", () => {
     renderLauncher({ systems: [VRMS_CHIEF], suiteAdmin: true });
-    expect(within(tiles()[1]).getByText("For BMS, VMMS and VRMS")).toBeInTheDocument();
+    expect(within(tiles()[1]).getByText("For BMS, VMMMS and VRMS")).toBeInTheDocument();
   });
 
   it("calls nothing under /auth/admin", () => {

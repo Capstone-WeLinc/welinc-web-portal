@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { currentSystem, mobileSystemsOf, type LauncherAnswer, type LauncherSystem, type Notice } from '@/lib/auth';
@@ -227,7 +228,7 @@ export default function Launcher({ answer, params, banner, arrive = false, onLau
       )}
       {phoneOnly.length > 0 && (
         // Suite spec 0014, AC-7: the systems held only on a phone, named quietly
-        <p className="text-body text-muted-foreground">On the mobile app: {phoneOnly.map((s) => s.system).join(', ')}</p>
+        <p className="text-body text-muted-foreground">On the mobile app: {phoneOnly.map((s) => systemLabel(s.system)).join(', ')}</p>
       )}
       {launching && <LaunchCover system={launching.system} scene={launching.scene} />}
     </LauncherFrame>

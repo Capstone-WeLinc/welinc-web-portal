@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import type { SystemCode } from '@/lib/admin';
 import type { OpenJob, OpenJobStatus, OpenWork } from '@/lib/adminApi';
 
@@ -65,7 +66,8 @@ export const CHECKING_LINE = 'Checking their open jobs…';
 /** AC-12: "VMMS and BMS jobs aren't checked.", naming only the systems they have; null for none. */
 export function uncheckedLine(systems: readonly SystemCode[]): string | null {
   if (systems.length === 0) return null;
-  const names = systems.length === 1 ? systems[0] : `${systems.slice(0, -1).join(', ')} and ${systems.at(-1)}`;
+  const labels = systems.map(systemLabel);
+  const names = labels.length === 1 ? labels[0] : `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`;
   return `${names} jobs aren't checked.`;
 }
 
