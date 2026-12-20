@@ -236,7 +236,7 @@ describe('the Filter popover (suite spec 0019, AC-21)', () => {
       'Deleted2',
     ]);
     expect(within(pop).getByRole('checkbox', { name: 'All of VRMS' })).toBeInTheDocument();
-    expect(within(pop).getByRole('checkbox', { name: 'All of VMMS' })).toBeInTheDocument();
+    expect(within(pop).getByRole('checkbox', { name: 'All of VMMMS' })).toBeInTheDocument();
     expect(within(pop).queryByRole('checkbox', { name: 'All of BMS' })).not.toBeInTheDocument();
     expect(within(pop).getByRole('button', { name: 'Show 7 people' })).toBeInTheDocument();
   });
@@ -246,7 +246,7 @@ describe('the Filter popover (suite spec 0019, AC-21)', () => {
     renderPane();
     const pop = await openFilter();
     await userEvent.click(within(pop).getByRole('checkbox', { name: /Locked/ }));
-    await userEvent.click(within(pop).getByRole('checkbox', { name: 'All of VMMS' }));
+    await userEvent.click(within(pop).getByRole('checkbox', { name: 'All of VMMMS' }));
     expect(within(pop).getByText('2 filters on')).toBeInTheDocument();
     expect(screen.getByTestId('where')).toBeEmptyDOMElement();
     await vi.waitFor(() => expect(api.fetchFacets).toHaveBeenLastCalledWith(
@@ -344,7 +344,7 @@ describe('search, no match and empty (AC-3, AC-5)', () => {
     renderPane(me(), '/admin/people?q=zzz&system=VMMS');
     expect(await screen.findByText('No one matches “zzz”')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove “zzz”' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remove VMMS' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove VMMMS' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     await vi.waitFor(() => expect(screen.getByTestId('where')).toBeEmptyDOMElement());
   });
@@ -352,7 +352,7 @@ describe('search, no match and empty (AC-3, AC-5)', () => {
   it('names the system when only a system filter leaves no one', async () => {
     serve({}, { attention: 0, active: 0, inactive: 0 });
     renderPane(me(), '/admin/people?system=VMMS');
-    expect(await screen.findByText('No one in VMMS')).toBeInTheDocument();
+    expect(await screen.findByText('No one in VMMMS')).toBeInTheDocument();
   });
 
   it('shows Clear filters instead of Add user when a filter leaves no one', async () => {

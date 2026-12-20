@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
@@ -66,7 +67,7 @@ function AdminsPerSystem({ report }: { report: Report }) {
       {report.systemsWithoutAdmin.length > 0 && (
         <p role="alert" className="flex items-start gap-2 text-body text-destructive">
           <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          No active admin in {report.systemsWithoutAdmin.join(', ')}. Make someone admin there.
+          No active admin in {report.systemsWithoutAdmin.map(systemLabel).join(', ')}. Make someone admin there.
         </p>
       )}
       {/* One container split by 1px dividers, not a bordered box per system (design.md: no card in a card) */}
@@ -74,7 +75,7 @@ function AdminsPerSystem({ report }: { report: Report }) {
         {report.systems.map((system) => (
           <div key={system.system} className="flex min-w-0 flex-col gap-3 bg-card p-4">
             <div>
-              <p className="text-body font-semibold text-foreground">{system.system}</p>
+              <p className="text-body font-semibold text-foreground">{systemLabel(system.system)}</p>
               <p className="text-caption text-muted-foreground">
                 {system.admins.length} {system.adminRole?.name ?? 'admin'}
                 {system.admins.length === 1 ? '' : 's'}

@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useState } from 'react';
 import { notifyError } from '@/lib/notify';
 import { Link } from 'react-router-dom';
@@ -138,7 +139,7 @@ export function ActivityList({
                         )}
                         {showSystem && event.system && (
                           <span className="mr-1.5 inline-flex h-5 items-center rounded-sm bg-info-bg px-1.5 align-text-bottom tabular-nums text-caption text-primary">
-                            {event.system}
+                            {systemLabel(event.system)}
                           </span>
                         )}
                         {label}

@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useId, useState } from 'react';
 import { ChevronRight, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -99,7 +100,7 @@ export function RoleReviewDialog({
         <div className="flex flex-col gap-2.5 px-6 pt-6 pb-3.5">
           <DialogTitle className="pr-8">{count === 1 ? 'Save 1 change?' : `Save ${count} changes?`}</DialogTitle>
           <DialogDescription className="sr-only">
-            Everyone with these {data.system} roles gets the change the next time they open {data.system}.
+            Everyone with these {systemLabel(data.system)} roles gets the change the next time they open {systemLabel(data.system)}.
           </DialogDescription>
         </div>
         <div className="flex flex-col gap-4 pb-1">

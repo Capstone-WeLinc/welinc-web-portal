@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, ListFilter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -197,7 +198,7 @@ function SystemRow({
           type="button"
           role="checkbox"
           aria-checked={state === 'some' ? 'mixed' : on}
-          aria-label={`All of ${system}`}
+          aria-label={`All of ${systemLabel(system)}`}
           onClick={() => onChange((d) => toggleSystem(d, system))}
           className="flex size-8 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:size-11"
         >
@@ -220,7 +221,7 @@ function SystemRow({
             {Icon && <Icon className="size-3.75" />}
           </span>
           <span className="min-w-0 flex-1 truncate text-body font-semibold text-foreground">
-            {system} <span className="text-small font-normal text-muted-foreground">{shortName(entry?.name, system)}</span>
+            {systemLabel(system)} <span className="text-small font-normal text-muted-foreground">{shortName(entry?.name, system)}</span>
           </span>
           <span
             className={cn(
@@ -241,7 +242,7 @@ function SystemRow({
       </div>
       <div id={foldId} className="fold" data-open={expanded || undefined} inert={!expanded}>
         <div>
-          <div role="group" aria-label={`${system} roles`} className="flex flex-wrap gap-1.5 pt-0 pr-3 pb-3 pl-12">
+          <div role="group" aria-label={`${systemLabel(system)} roles`} className="flex flex-wrap gap-1.5 pt-0 pr-3 pb-3 pl-12">
             {(entry?.roles ?? []).map((role) => {
               const ticked = roleTicked(draft, system, role.code);
               const count = counts?.roles.find((r) => r.code === role.code)?.count ?? null;

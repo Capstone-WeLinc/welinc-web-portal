@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { RoleChip } from '@/components/ui/role-chip';
@@ -39,7 +40,7 @@ export function AccessTab({
   return (
     <PaneCard title="Access">
       {none && (
-        <p className="border-b border-divider px-5 py-3 text-small text-muted-foreground">No access to VRMS, VMMS or BMS.</p>
+        <p className="border-b border-divider px-5 py-3 text-small text-muted-foreground">No access to VRMS, VMMMS or BMS.</p>
       )}
       <ul>
         {rows.map((row) => (
@@ -58,7 +59,7 @@ export function AccessTab({
                 {row.kind === 'missing' ? 'No access' : row.roles.join(', ') || 'A role'}
               </span>
               {row.kind === 'readonly' && (
-                <span className="text-caption font-normal text-muted-foreground">Managed by the {row.system} admin</span>
+                <span className="text-caption font-normal text-muted-foreground">Managed by the {systemLabel(row.system)} admin</span>
               )}
             </div>
             {row.kind === 'held' && row.action === 'change' && (
@@ -135,7 +136,7 @@ function AppointDialog({
     setProblem('');
     try {
       await updatePerson(person.id, system, { roleAssignments: next.map((role) => ({ role, system })) });
-      notifySuccess(appoint ? `${person.name} is now a ${system} admin.` : `${person.name} is no longer a ${system} admin.`);
+      notifySuccess(appoint ? `${person.name} is now a ${systemLabel(system)} admin.` : `${person.name} is no longer a ${systemLabel(system)} admin.`);
       onClose();
       actions.settled({ roleChanged: true });
     } catch (error) {
@@ -153,15 +154,15 @@ function AppointDialog({
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{appoint ? `Make ${person.name} a ${system} admin?` : `Remove ${person.name} as ${system} admin?`}</DialogTitle>
+          <DialogTitle>{appoint ? `Make ${person.name} a ${systemLabel(system)} admin?` : `Remove ${person.name} as ${systemLabel(system)} admin?`}</DialogTitle>
           <DialogDescription>
             {appoint
               ? oneRole && row.roleCodes.length > 0
-                ? `Admin replaces their ${row.roles.join(', ')} role in ${system}. We ask for your password first.`
-                : `They can manage ${system} people, roles and permissions. We ask for your password first.`
+                ? `Admin replaces their ${row.roles.join(', ')} role in ${systemLabel(system)}. We ask for your password first.`
+                : `They can manage ${systemLabel(system)} people, roles and permissions. We ask for your password first.`
               : next.length > 0
-                ? `They keep their other ${system} roles. We ask for your password first.`
-                : `They keep no role in ${system}; its admin can give them one. We ask for your password first.`}
+                ? `They keep their other ${systemLabel(system)} roles. We ask for your password first.`
+                : `They keep no role in ${systemLabel(system)}; its admin can give them one. We ask for your password first.`}
           </DialogDescription>
         </DialogHeader>
         {problem && <p role="alert" className="text-body text-destructive">{problem}</p>}
@@ -221,7 +222,7 @@ function ChangeRoleDialog({
     try {
       await updatePerson(person.id, system, { roleAssignments: next });
       notifySuccess(
-        kind === 'save' ? `${person.name} is now ${label} in ${system}.` : `${person.name} no longer has access to ${system}.`,
+        kind === 'save' ? `${person.name} is now ${label} in ${systemLabel(system)}.` : `${person.name} no longer has access to ${systemLabel(system)}.`,
       );
       onClose();
       actions.settled({ roleChanged: true });
@@ -241,7 +242,7 @@ function ChangeRoleDialog({
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Change role in {system}</DialogTitle>
+          <DialogTitle>Change role in {systemLabel(system)}</DialogTitle>
           <DialogDescription>
             {row.roles.length >= 2
               ? `This replaces ${row.roles.join(' and ')}.`
@@ -249,7 +250,7 @@ function ChangeRoleDialog({
           </DialogDescription>
         </DialogHeader>
         <fieldset className="flex flex-col gap-2" disabled={Boolean(busy)}>
-          <legend className="sr-only">Role in {system}</legend>
+          <legend className="sr-only">Role in {systemLabel(system)}</legend>
           {roles.map((role) => (
             <label
               key={role.code}
@@ -291,7 +292,7 @@ function ChangeRoleDialog({
               loading={busy === 'remove'}
               onClick={() => void remove()}
             >
-              {jobs ? 'Remove anyway' : `Remove from ${system}`}
+              {jobs ? 'Remove anyway' : `Remove from ${systemLabel(system)}`}
             </Button>
             {onlyAccess && (
               <span className="text-caption font-normal text-muted-foreground">
@@ -317,7 +318,7 @@ function ChangeRoleDialog({
 function roleProblem(error: unknown, name: string, system: SystemCode): string | null {
   switch (errorCode(error)) {
     case 'LAST_ADMIN':
-      return `${name} is the last active admin of ${system}. Make someone else admin first.`;
+      return `${name} is the last active admin of ${systemLabel(system)}. Make someone else admin first.`;
     case 'TEMPORARY_ROLE':
       return 'This role is temporary and ends by itself.';
     case 'ROLE_LIMIT':

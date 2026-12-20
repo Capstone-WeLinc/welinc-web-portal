@@ -56,7 +56,7 @@ describe('the dialog words', () => {
   });
 
   it('names only the systems not checked (AC-12)', () => {
-    expect(uncheckedLine(['VMMS', 'BMS'])).toBe("VMMS and BMS jobs aren't checked.");
+    expect(uncheckedLine(['VMMS', 'BMS'])).toBe("VMMMS and BMS jobs aren't checked.");
     expect(uncheckedLine(['BMS'])).toBe("BMS jobs aren't checked.");
     expect(uncheckedLine([])).toBeNull();
   });

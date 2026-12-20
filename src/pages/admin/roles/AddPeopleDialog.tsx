@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useEffect, useId, useState } from 'react';
 import { ArrowRight, Search, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -116,7 +117,7 @@ function AddPeopleBody({
       <DialogHeader>
         <DialogTitle>Add people to {role.name}</DialogTitle>
         <DialogDescription>
-          Their role in {data.system} becomes {role.name}. People who hold it already aren't listed.
+          Their role in {systemLabel(data.system)} becomes {role.name}. People who hold it already aren't listed.
         </DialogDescription>
       </DialogHeader>
 
@@ -161,7 +162,7 @@ function AddPeopleBody({
               <Users className="size-5" aria-hidden="true" />
             </span>
             <p className="text-body text-muted-foreground">
-              {q ? `No one in ${data.system} matches “${q}”.` : `Everyone in ${data.system} you can move has ${role.name} already.`}
+              {q ? `No one in ${systemLabel(data.system)} matches “${q}”.` : `Everyone in ${systemLabel(data.system)} you can move has ${role.name} already.`}
             </p>
           </div>
         )}

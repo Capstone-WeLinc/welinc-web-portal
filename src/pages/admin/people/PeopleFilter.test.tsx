@@ -93,7 +93,7 @@ describe('the popover', () => {
       expect(within(dialog).getByRole('checkbox', { name })).toBeInTheDocument();
     }
     expect(within(dialog).getByRole('button', { name: /^VRMS\s*Repair\s*82/ })).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: /^VMMS\s*Maintenance\s*88/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /^VMMMS\s*Maintenance\s*88/ })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /^BMS\s*Bookings\s*48/ })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Show 146 people' })).toBeInTheDocument();
   });
@@ -109,7 +109,7 @@ describe('the popover', () => {
   it('shows only the ?system row, and sends that scope with the counts call', async () => {
     renderFilter({ scope: 'VMMS' });
     const { dialog } = await openFilter();
-    expect(await within(dialog).findByRole('button', { name: /^VMMS/ })).toBeInTheDocument();
+    expect(await within(dialog).findByRole('button', { name: /^VMMMS/ })).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: /^VRMS/ })).not.toBeInTheDocument();
     await waitFor(() => expect(facets).toHaveBeenCalled());
     expect(facets.mock.calls[0][0]).toMatchObject({ system: 'VMMS' });
@@ -125,11 +125,11 @@ describe('the popover', () => {
   it('folds one system open at a time, with its roles', async () => {
     renderFilter();
     const { user, dialog } = await openFilter();
-    await user.click(await within(dialog).findByRole('button', { name: /^VMMS\s*Maintenance/ }));
-    expect(within(dialog).getByRole('group', { name: 'VMMS roles' })).toBeVisible();
+    await user.click(await within(dialog).findByRole('button', { name: /^VMMMS\s*Maintenance/ }));
+    expect(within(dialog).getByRole('group', { name: 'VMMMS roles' })).toBeVisible();
     await user.click(within(dialog).getByRole('button', { name: /^BMS\s*Bookings/ }));
     expect(within(dialog).getByRole('group', { name: 'BMS roles' })).toBeVisible();
-    expect(within(dialog).getByRole('button', { name: /^VMMS\s*Maintenance/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(within(dialog).getByRole('button', { name: /^VMMMS\s*Maintenance/ })).toHaveAttribute('aria-expanded', 'false');
   });
 });
 
@@ -147,7 +147,7 @@ describe('the draft', () => {
     const onApply = renderFilter();
     const { user, dialog } = await openFilter();
     await user.click(await within(dialog).findByRole('checkbox', { name: /^Locked/ }));
-    await user.click(within(dialog).getByRole('checkbox', { name: 'All of VMMS' }));
+    await user.click(within(dialog).getByRole('checkbox', { name: 'All of VMMMS' }));
     await user.click(within(dialog).getByRole('button', { name: /^Show/ }));
     expect(onApply).toHaveBeenCalledWith({ status: ['LOCKED'], access: { VMMS: 'all' } });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).not.toBeInTheDocument());

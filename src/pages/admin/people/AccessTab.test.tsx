@@ -100,14 +100,14 @@ describe('the rows (AC-12)', () => {
 
   it('offers Give access for a system the person is not in, and reports which system', async () => {
     const { onGiveAccess } = renderTab(person({ roles: [{ role: 'MECHANIC', system: 'VRMS' }] }));
-    expect(within(rowOf('VMMS')).getByText('No access')).toBeInTheDocument();
-    await userEvent.click(within(rowOf('VMMS')).getByRole('button', { name: 'Give access' }));
+    expect(within(rowOf('VMMMS')).getByText('No access')).toBeInTheDocument();
+    await userEvent.click(within(rowOf('VMMMS')).getByRole('button', { name: 'Give access' }));
     expect(onGiveAccess).toHaveBeenCalledWith('VMMS');
   });
 
   it('says a person with no role has no access, and gives a suite admin no Give access', () => {
     renderTab(person({ roles: [], otherSystems: [] }), me({ suiteAdmin: true, adminOf: [] }));
-    expect(screen.getByText('No access to VRMS, VMMS or BMS.')).toBeInTheDocument();
+    expect(screen.getByText('No access to VRMS, VMMMS or BMS.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Give access' })).not.toBeInTheDocument();
   });
 
@@ -186,10 +186,10 @@ describe('Change role (AC-13)', () => {
 
   it('removes the person from the system with an empty role list', async () => {
     renderTab(person());
-    const dialog = await open('VMMS');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove from VMMS' }));
+    const dialog = await open('VMMMS');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove from VMMMS' }));
     expect(api.updatePerson).toHaveBeenCalledWith('p1', 'VMMS', { roleAssignments: [] });
-    expect(notify.notifySuccess).toHaveBeenCalledWith('Corazon Villareal no longer has access to VMMS.');
+    expect(notify.notifySuccess).toHaveBeenCalledWith('Corazon Villareal no longer has access to VMMMS.');
   });
 
   it('disables Remove on someone\'s only access and points to Deactivate', async () => {

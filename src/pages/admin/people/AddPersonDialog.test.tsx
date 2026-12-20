@@ -83,7 +83,7 @@ describe('Give access from a person (AC-22)', () => {
     expect(email()).toHaveAttribute('readonly');
     expect(await within(dialog()).findByRole('heading', { name: 'Give access' })).toBeInTheDocument();
     expect(api.checkEmail).toHaveBeenCalledWith('vrms.chief2@welinc.com', 'VMMS', expect.any(AbortSignal));
-    expect(within(dialog()).getByRole('radio', { name: /VMMS/ })).toHaveAttribute('aria-checked', 'true');
+    expect(within(dialog()).getByRole('radio', { name: /VMMMS/ })).toHaveAttribute('aria-checked', 'true');
     expect(within(dialog()).getByRole('radio', { name: /VRMS/ })).toBeDisabled();
     expect(within(dialog()).getByText('Already has it')).toBeInTheDocument();
     expect(within(dialog()).queryByLabelText('Full name')).not.toBeInTheDocument();
@@ -96,7 +96,7 @@ describe('Give access from a person (AC-22)', () => {
     expect(within(dialog()).getByText('Pick a role.')).toBeInTheDocument();
     expect(api.createPerson).not.toHaveBeenCalled();
     await pick(/Operations/);
-    expect(within(dialog()).getByText(/gets Operations in VMMS straight away/)).toBeInTheDocument();
+    expect(within(dialog()).getByText(/gets Operations in VMMMS straight away/)).toBeInTheDocument();
     await submit('Give access');
     expect(api.createPerson).toHaveBeenCalledWith({
       system: 'VMMS',
@@ -105,7 +105,7 @@ describe('Give access from a person (AC-22)', () => {
       roleAssignments: [{ role: 'OPERATIONS', system: 'VMMS' }],
       attachExisting: true,
     });
-    expect(notify.notifySuccess).toHaveBeenCalledWith('Alfredo Bautista now has Operations in VMMS.');
+    expect(notify.notifySuccess).toHaveBeenCalledWith('Alfredo Bautista now has Operations in VMMMS.');
     expect(onAdded).toHaveBeenCalledWith('p1');
   });
 
@@ -190,7 +190,7 @@ describe('Add a user (AC-22, AC-23)', () => {
     expect(within(dialog()).getByRole('img', { name: 'Has an account' })).toBeInTheDocument();
     expect(within(dialog()).getByRole('heading', { name: 'Give access' })).toBeInTheDocument();
     expect(within(dialog()).queryByLabelText('Full name')).not.toBeInTheDocument();
-    expect(within(dialog()).getByRole('radio', { name: /VMMS/ })).toBeDisabled();
+    expect(within(dialog()).getByRole('radio', { name: /VMMMS/ })).toBeDisabled();
   });
 
   it('blocks a person already in the system and opens them from the card', async () => {

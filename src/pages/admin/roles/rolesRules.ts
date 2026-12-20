@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import type { AdminMe, SystemCode } from '@/lib/admin';
 import type { BlockReason, ManagedPerson, PermissionMatrix, RoleHistoryItem, RoleSummary, RolesData } from '@/lib/adminApi';
 import type { DraftChange } from '@/lib/drafts/drafts';
@@ -57,10 +58,10 @@ export function allowedCount(data: RolesData, role: string): number {
 /** AC-3: the one line help under the description. */
 export function roleHelp(role: RoleSummary, data: RolesData): string {
   if (!data.supportsCustomRoles) {
-    return `${data.system} sets what each role can do in its own app. You can give these roles to people here.`;
+    return `${systemLabel(data.system)} sets what each role can do in its own app. You can give these roles to people here.`;
   }
   return role.builtIn
-    ? `Comes with ${data.system}. You can change its permissions, not delete it.`
+    ? `Comes with ${systemLabel(data.system)}. You can change its permissions, not delete it.`
     : data.system === 'VRMS'
       ? // Child 0002, AC-31: the shared mobile app keeps Mechanic and Chief mechanic only
         'A custom role. You can rename or delete it. Works in the browser. The mobile app is for Mechanics and Chief mechanics.'
@@ -340,16 +341,16 @@ export function reachLine(role: RoleSummary, names: string[], system: SystemCode
   const who = holderNames(names, role.peopleCount);
   const subject = who ?? (role.peopleCount === 1 ? '1 person' : `${role.peopleCount} people`);
   const verb = role.peopleCount === 1 ? 'gets' : 'get';
-  return `${subject} ${verb} this the next time they open ${system}`;
+  return `${subject} ${verb} this the next time they open ${systemLabel(system)}`;
 }
 
 const changeWords = (n: number) => (n === 1 ? '1 change' : `${n} changes`);
 
 /** AC-11, AC-12: the page's toasts and messages, in one place so the tests read the same words. */
 export const rolesCopy = {
-  saved: (n: number, system: SystemCode) => `Saved ${changeWords(n)} to ${system} roles.`,
+  saved: (n: number, system: SystemCode) => `Saved ${changeWords(n)} to ${systemLabel(system)} roles.`,
   stale: (system: SystemCode) =>
-    `Someone saved ${system} roles while you were editing. Your changes that still apply are kept. Check them and save again.`,
+    `Someone saved ${systemLabel(system)} roles while you were editing. Your changes that still apply are kept. Check them and save again.`,
   deleted: (n: number) =>
     n === 1
       ? '1 change to a role that was deleted was removed from your draft.'
@@ -358,10 +359,10 @@ export const rolesCopy = {
     `${joinNames(names)} ${names.length === 1 ? 'was' : 'were'} deleted, so ${names.length === 1 ? 'its' : 'their'} changes were removed from your draft.`,
   locked: (items: string[]) =>
     `${joinNames(items)} can't be changed any more, so ${items.length === 1 ? 'it was' : 'they were'} removed from your draft.`,
-  draftOutOfDate: (system: SystemCode) => `Your saved draft for ${system} roles was out of date, so it was cleared.`,
+  draftOutOfDate: (system: SystemCode) => `Your saved draft for ${systemLabel(system)} roles was out of date, so it was cleared.`,
   /** AC-12: what the leaving toast names: the one role, or "[system] roles". */
   draftName: (touched: RoleSummary[], system: SystemCode) =>
-    touched.length === 1 ? touched[0].name : `${system} roles`,
+    touched.length === 1 ? touched[0].name : `${systemLabel(system)} roles`,
 };
 
 // ---- the permission filter (AC-5) -------------------------------------------------------------
@@ -538,9 +539,9 @@ export const customRoleCopy = {
   renamed: (name: string) => `Renamed to ${name}.`,
   described: 'Description saved.',
   deleted: (name: string) => `${name} deleted.`,
-  taken: (name: string, system: SystemCode) => `There's already a role called ${name} in ${system}.`,
+  taken: (name: string, system: SystemCode) => `There's already a role called ${name} in ${systemLabel(system)}.`,
   limit: (system: SystemCode) =>
-    `${system} has ${CUSTOM_ROLE_LIMIT} custom roles, the most it can have. Delete one to make another.`,
+    `${systemLabel(system)} has ${CUSTOM_ROLE_LIMIT} custom roles, the most it can have. Delete one to make another.`,
   draftNotCopied: (source: string) => `Unsaved changes on ${source} aren't copied.`,
   adminOnlyDropped: (n: number) =>
     n === 1 ? "1 Admin only permission won't be copied." : `${n} Admin only permissions won't be copied.`,

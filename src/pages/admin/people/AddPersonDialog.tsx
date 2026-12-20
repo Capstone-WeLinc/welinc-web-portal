@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useEffect, useState } from 'react';
 import { Check, Mail, UserRound, UserRoundPlus } from 'lucide-react';
 import { RoleChip } from '@/components/ui/role-chip';
@@ -152,7 +153,7 @@ function AddUserForm({
       });
       notifySuccess(
         giving
-          ? `${person.name} now has ${roleLabel ?? role} in ${system}.`
+          ? `${person.name} now has ${roleLabel ?? role} in ${systemLabel(system)}.`
           : person.setupEmailSent === false
             ? `${person.name} was added, but the email didn't go out. Use Send new one on their page.`
             : `${person.name} was added. We emailed them a temporary password, valid 24 hours.`,
@@ -317,7 +318,7 @@ function AddUserForm({
                       {Icon && <Icon className="size-4.25" />}
                     </span>
                     <span className="flex min-w-0 flex-col">
-                      <span className="text-body font-semibold text-foreground">{code}</span>
+                      <span className="text-body font-semibold text-foreground">{systemLabel(code)}</span>
                       <span className="text-caption font-normal text-muted-foreground">
                         {taken ? 'Already has it' : SYSTEM_SUBS[code]}
                       </span>
@@ -330,7 +331,7 @@ function AddUserForm({
         )}
 
         <fieldset className="flex flex-col gap-2" aria-describedby={errors.role ? 'add-role-error' : undefined}>
-          <legend className="mb-2 text-label text-muted-strong">{systems.length > 1 ? 'Role' : `Role in ${system}`}</legend>
+          <legend className="mb-2 text-label text-muted-strong">{systems.length > 1 ? 'Role' : `Role in ${systemLabel(system)}`}</legend>
           <div role="radiogroup" aria-label="Role" className="grid gap-2 sm:grid-cols-2">
             {roles.map((r) => {
               const on = r.code === role;
@@ -418,10 +419,10 @@ function summary({
   system: SystemCode;
 }): string {
   if (blocked) return 'This email can’t be added here. Check the address, or pick another system.';
-  if (!role) return giving ? `Pick their role in ${system}.` : `Pick a role in ${system}. We email them a code to set a password.`;
+  if (!role) return giving ? `Pick their role in ${systemLabel(system)}.` : `Pick a role in ${systemLabel(system)}. We email them a code to set a password.`;
   const who = name || 'They';
-  if (giving) return `${who} gets ${role} in ${system} straight away and signs in with their current password.`;
-  return `${who} gets ${role} in ${system}. We email them a code to set a password; it works for one hour, and they show as Pending until then.`;
+  if (giving) return `${who} gets ${role} in ${systemLabel(system)} straight away and signs in with their current password.`;
+  return `${who} gets ${role} in ${systemLabel(system)}. We email them a code to set a password; it works for one hour, and they show as Pending until then.`;
 }
 
 type IconState = 'none' | 'invalid' | 'checking' | EmailCheck['status'] | null;
@@ -476,10 +477,10 @@ function KnownCard({
   const line =
     result.status === 'existing'
       ? others.length > 0
-        ? `In ${others.join(', ')}. Pick their ${system} role below to give them more access.`
-        : `Pick their ${system} role below.`
+        ? `In ${others.map(systemLabel).join(', ')}. Pick their ${systemLabel(system)} role below to give them more access.`
+        : `Pick their ${systemLabel(system)} role below.`
       : result.status === 'in-system'
-        ? `Already in ${system}. Pick another system, or open them to change their role.`
+        ? `Already in ${systemLabel(system)}. Pick another system, or open them to change their role.`
         : result.status === 'suite-admin'
           ? 'This is a suite admin. Suite admins can’t take a system role.'
           : 'This account is turned off or deleted, so it can’t be added here.';

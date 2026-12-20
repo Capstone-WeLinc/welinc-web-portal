@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useState } from 'react';
 import { Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,7 @@ function PhoneCard({ system }: { system: MobileSystem }) {
         <Icon className="size-5" aria-hidden="true" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 className="text-subheading font-semibold text-foreground">{system.system}</h2>
+        <h2 className="text-subheading font-semibold text-foreground">{systemLabel(system.system)}</h2>
         <p className="text-body font-medium text-foreground">{system.name}</p>
         <p className="text-body text-muted-foreground">{system.description}</p>
         <RolePills roles={system.roles} />

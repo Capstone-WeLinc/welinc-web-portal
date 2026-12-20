@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { Link } from 'react-router-dom';
 import { Grip, House, ShieldCheck } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -66,7 +67,7 @@ export function SuiteSwitcher({ systems }: { systems: readonly System[] }) {
                       <Icon className="size-5" />
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-body font-semibold text-foreground">{system.system}</span>
+                      <span className="truncate text-body font-semibold text-foreground">{systemLabel(system.system)}</span>
                       <span className="truncate text-caption font-normal text-muted-foreground">
                         {SYSTEM_LINES[system.system] ?? system.name}
                       </span>

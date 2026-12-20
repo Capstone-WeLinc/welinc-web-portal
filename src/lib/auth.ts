@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { formatTime } from './format';
 import { API_BASE_URL } from './api';
 
@@ -57,7 +58,7 @@ export const mobileSystemsOf = (answer: LauncherAnswer): MobileSystem[] => answe
  */
 export type Notice = { tone: 'success' | 'warning' | 'error'; message: string };
 
-const SYSTEM_NAMES: Record<string, string> = { VRMS: 'VRMS', VMMS: 'VMMS', BMS: 'BMS' };
+const SYSTEM_NAMES: Record<string, string> = { VRMS: 'VRMS', VMMS: 'VMMMS', BMS: 'BMS' };
 
 /** The plain message for each error code and reason the apps send here (AC-36). */
 export function noticeFor(params: URLSearchParams): Notice | null {
@@ -90,7 +91,7 @@ export function noticeFor(params: URLSearchParams): Notice | null {
       return {
         tone: 'error',
         message: system
-          ? `Your account has no access to ${system}. Ask your admin for a role there.`
+          ? `Your account has no access to ${systemLabel(system)}. Ask your admin for a role there.`
           : 'Your account has no access to any WeLinc system. Ask your admin for a role.',
       };
     }

@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TriangleAlert, UserRoundX } from 'lucide-react';
@@ -150,7 +151,7 @@ function RoleFormBody({
     <DialogContent className="sm:max-w-lg" onEscapeKeyDown={(e) => busy && e.preventDefault()}>
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>A custom role for {data.system}. You can give it to people once it's made.</DialogDescription>
+        <DialogDescription>A custom role for {systemLabel(data.system)}. You can give it to people once it's made.</DialogDescription>
       </DialogHeader>
       <form
         id="role-form"

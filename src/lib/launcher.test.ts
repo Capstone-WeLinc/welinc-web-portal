@@ -63,12 +63,12 @@ describe('signedInSystems', () => {
 
 describe('signOutLine', () => {
   it('names one system', () => {
-    expect(signOutLine(['VMMS'])).toBe("You'll be signed out of VMMS on this browser, and need to sign in again to use it.");
+    expect(signOutLine(['VMMS'])).toBe("You'll be signed out of VMMMS on this browser, and need to sign in again to use it.");
   });
 
   it('names two or three systems with "and"', () => {
-    expect(signOutLine(['VRMS', 'VMMS'])).toBe("You'll be signed out of VRMS and VMMS on this browser, and need to sign in again to use them.");
-    expect(signOutLine(['VRMS', 'VMMS', 'BMS'])).toContain('of VRMS, VMMS and BMS on this browser');
+    expect(signOutLine(['VRMS', 'VMMS'])).toBe("You'll be signed out of VRMS and VMMMS on this browser, and need to sign in again to use them.");
+    expect(signOutLine(['VRMS', 'VMMS', 'BMS'])).toContain('of VRMS, VMMMS and BMS on this browser');
   });
 
   it('says only to sign in again when no system is known', () => {
@@ -109,7 +109,7 @@ describe('launcher order and Suite management', () => {
     roles: codes.map((code) => ({ code, name: code })),
   });
 
-  it('orders BMS, VMMS, VRMS whatever welinc-auth sends', () => {
+  it('orders BMS, VMMMS, VRMS whatever welinc-auth sends', () => {
     expect(orderedSystems([sys('VRMS'), sys('BMS'), sys('VMMS')]).map((s) => s.system)).toEqual(['BMS', 'VMMS', 'VRMS']);
   });
 
@@ -130,8 +130,8 @@ describe('launcher order and Suite management', () => {
 
   it('writes the For line', () => {
     expect(coversLine(['VRMS'])).toBe('For VRMS');
-    expect(coversLine(['VMMS', 'VRMS'])).toBe('For VMMS and VRMS');
-    expect(coversLine(['BMS', 'VMMS', 'VRMS'])).toBe('For BMS, VMMS and VRMS');
+    expect(coversLine(['VMMS', 'VRMS'])).toBe('For VMMMS and VRMS');
+    expect(coversLine(['BMS', 'VMMS', 'VRMS'])).toBe('For BMS, VMMMS and VRMS');
   });
 });
 

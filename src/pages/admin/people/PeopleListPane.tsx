@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronDown, Plus, Search, Users, X } from 'lucide-react';
@@ -427,14 +428,14 @@ function NoMatch({
   return (
     <div role="status" className="flex flex-col gap-3 px-5 py-6">
       <p className="text-body font-semibold text-foreground">
-        {q ? `No one matches “${q}”` : count > 0 ? 'No one matches these filters' : `No one in ${system}`}
+        {q ? `No one matches “${q}”` : count > 0 ? 'No one matches these filters' : `No one in ${systemLabel(system ?? '')}`}
       </p>
       <p className="text-small text-muted-foreground">
         {q ? 'Check the spelling, or search by email or role.' : 'Try fewer filters, or another system.'}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {q && <FilterChip label={`“${q}”`} onRemove={onClearSearch} />}
-        {system && <FilterChip label={system} onRemove={onClearSystem} />}
+        {system && <FilterChip label={systemLabel(system)} onRemove={onClearSystem} />}
         {count > 0 && <FilterChip label={`${count} filter${count === 1 ? '' : 's'}`} onRemove={onClearPicks} />}
       </div>
       <div>

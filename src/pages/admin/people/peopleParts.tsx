@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import type { ReactNode } from 'react';
 import type { SystemCode } from '@/lib/admin';
 import { cn } from '@/lib/utils';
@@ -34,7 +35,7 @@ export function SystemChip({ system, filled = true, className }: { system: Syste
         className,
       )}
     >
-      {system}
+      {systemLabel(system)}
     </span>
   );
 }

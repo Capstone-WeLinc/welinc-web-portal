@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { forwardRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SuiteMark, SystemMark } from '@/components/brand/SystemMarks';
@@ -17,7 +18,7 @@ const TILE =
 function TileText({ code, label, bottom }: { code: string; label: string; bottom: ReactNode }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col md:contents">
-      <span className="text-heading font-bold tracking-tight text-sidebar md:mt-4.5 md:text-tile-code">{code}</span>
+      <span className="text-heading font-bold tracking-tight text-sidebar md:mt-4.5 md:text-tile-code">{systemLabel(code)}</span>
       <span className="mt-1.5 font-mono text-tile-name text-muted-foreground uppercase md:mt-2.5 xl:truncate">{label}</span>
       <span className="mt-2 text-small md:mt-auto md:pt-2">{bottom}</span>
     </span>

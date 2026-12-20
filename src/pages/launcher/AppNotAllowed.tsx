@@ -1,3 +1,4 @@
+import { systemLabel } from '@/lib/systemLabel';
 import { useState } from 'react';
 import { signedInSystems } from '@/lib/launcher';
 import { Link } from 'react-router-dom';
@@ -25,7 +26,7 @@ export default function AppNotAllowed({
           <Smartphone className="size-6" aria-hidden="true" />
         </div>
         <h1 role="alert" className="text-subheading font-semibold text-foreground">
-          Your role in {known ?? 'this system'} uses the WeLinc mobile app, not the web
+          Your role in {known ? systemLabel(known) : 'this system'} uses the WeLinc mobile app, not the web
         </h1>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <Link to="/" className={buttonVariants({ size: 'touch' })}>
