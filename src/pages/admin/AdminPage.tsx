@@ -44,7 +44,10 @@ export default function AdminPage() {
   useEffect(() => {
     here.current = pathname + search;
   }, [pathname, search]);
+  // Only once the session is known to be live: before that, a 401 is a visitor who never signed in
+  const ready = load.kind === 'ready';
   useEffect(() => {
+    if (!ready) return;
     let left = false;
     onSessionEnded(() => {
       if (left) return;
@@ -52,7 +55,7 @@ export default function AdminPage() {
       navigate(signInAgainHref(here.current, true), { replace: true });
     });
     return () => onSessionEnded(null);
-  }, [navigate]);
+  }, [navigate, ready]);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,7 +84,6 @@ export default function AdminPage() {
 
   // `me` (standing and systems) is read again
   // when the window regains focus (at most every 15 seconds); a failed read keeps the last one.
-  const ready = load.kind === 'ready';
   useEffect(() => {
     if (!ready) return;
     let readAt = Date.now();
