@@ -9,6 +9,7 @@ import { errorStatus, type AdminMe, type SystemCode } from '@/lib/admin';
 import { errorMessage, getPerson, personActivity, type CatalogSystem, type PersonDetail } from '@/lib/adminApi';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { notify } from '@/lib/notify';
+import { systemLabel } from '@/lib/systemLabel';
 import { cn } from '@/lib/utils';
 import { describeEvent } from '../activity/describeEvent';
 import { ViewError } from '../AdminStates';
@@ -317,7 +318,7 @@ function AccessCard({
       )}
       {noAccess.length > 0 && (
         <p className={cn('px-5 py-3 text-small text-muted-foreground', rows.length > 0 && 'border-t border-divider')}>
-          No access to {orList(noAccess)}.
+          No access to {orList(noAccess.map(systemLabel))}.
         </p>
       )}
     </PaneCard>

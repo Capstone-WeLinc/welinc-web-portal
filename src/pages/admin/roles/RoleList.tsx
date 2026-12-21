@@ -12,6 +12,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Skeleton } from '@/components/ui/skeleton';
 import type { SystemCode } from '@/lib/admin';
 import type { RoleSummary, RolesData } from '@/lib/adminApi';
+import { systemLabel } from '@/lib/systemLabel';
 import { cn } from '@/lib/utils';
 import type { MatrixDraft } from '../permissions/matrixDraft';
 import { customRoleCopy, draftCount, matchRoles, peopleWords, roleCountWords } from './rolesRules';
@@ -96,7 +97,7 @@ export function RoleList({
           >
             {systems.map((s) => (
               <SegmentedControlItem key={s} value={s} className="flex-1">
-                {s}
+                {systemLabel(s)}
               </SegmentedControlItem>
             ))}
           </SegmentedControl>

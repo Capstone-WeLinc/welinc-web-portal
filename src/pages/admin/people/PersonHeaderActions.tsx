@@ -160,13 +160,13 @@ export function PersonHeaderActions({
         onClick={() =>
           void run(
             () => setPersonActive(person.id, off, true),
-            `${person.name} has their ${off} access back.`,
+            `${person.name} has their ${systemLabel(off)} access back.`,
             "We couldn't reactivate this person.",
           )
         }
       >
         <Power aria-hidden="true" />
-        Reactivate in {off}
+        Reactivate in {systemLabel(off)}
       </Button>
     );
   }
@@ -250,7 +250,7 @@ export function PersonHeaderActions({
                   Delete account
                   {sharedWith.length > 0 && (
                     <span className="basis-full pl-6 text-caption font-normal text-muted-foreground">
-                      Shared with {orList(sharedWith)}
+                      Shared with {orList(sharedWith.map(systemLabel))}
                     </span>
                   )}
                 </DropdownMenuItem>
@@ -280,7 +280,7 @@ export function PersonHeaderActions({
           title={`Deactivate ${person.name}?`}
           body={
             offOnly
-              ? `They lose their ${systemLabel(system)} roles and can't open ${systemLabel(system)} until you reactivate them. ${orList(personSystems(person).filter((s) => s !== system))} stays as it is.`
+              ? `They lose their ${systemLabel(system)} roles and can't open ${systemLabel(system)} until you reactivate them. ${orList(personSystems(person).filter((s) => s !== system).map(systemLabel))} stays as it is.`
               : personSystems(person).length > 1
               ? `They are signed out at once and can't sign in to any system (${personSystems(person).map(systemLabel).join(', ')}) until someone reactivates them.`
               : 'They’re signed out now and can’t sign in until reactivated. Their open work gets flagged for reassignment.'

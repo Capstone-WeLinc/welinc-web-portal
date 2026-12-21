@@ -5,9 +5,9 @@ import { LoadScene } from '@/components/brand/scenes/LoadScene';
 import { ScenePanel } from '@/components/brand/scenes/ScenePanel';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { askForCode, errorStatus, fetchAdminMe, isAdmin, needsCode, type AdminMe } from '@/lib/admin';
+import { askForCode, errorCode, errorStatus, fetchAdminMe, isAdmin, needsCode, type AdminMe } from '@/lib/admin';
 import { onSessionEnded } from '@/lib/api';
-import { signInAgainHref } from '@/lib/auth';
+import { lockedMessage, signInAgainHref } from '@/lib/auth';
 import { useSessionWatch } from '@/lib/sessionWatch/watch';
 import { pageTitle, SUITE_MANAGEMENT, useDocumentTitle } from '@/lib/title';
 import { cn } from '@/lib/utils';
@@ -21,7 +21,7 @@ import { PeoplePage } from './people/PeoplePage';
 import { OverviewView } from './overview/OverviewView';
 import { SuiteAdminsView } from './suite/SuiteAdminsView';
 
-type Load = { kind: 'loading' } | { kind: 'signed-out' } | { kind: 'error' } | { kind: 'ready'; me: AdminMe };
+type Load = { kind: 'loading' } | { kind: 'signed-out' } | { kind: 'error'; locked?: string } | { kind: 'ready'; me: AdminMe };
 
 /**
  * Suite spec 0013, AC-22, AC-23: the portal admin section at `/admin/:view`. Who may see what
@@ -44,7 +44,10 @@ export default function AdminPage() {
   useEffect(() => {
     here.current = pathname + search;
   }, [pathname, search]);
+  // Only once the session is known to be live: before that, a 401 is a visitor who never signed in
+  const ready = load.kind === 'ready';
   useEffect(() => {
+    if (!ready) return;
     let left = false;
     onSessionEnded(() => {
       if (left) return;
@@ -52,7 +55,7 @@ export default function AdminPage() {
       navigate(signInAgainHref(here.current, true), { replace: true });
     });
     return () => onSessionEnded(null);
-  }, [navigate]);
+  }, [navigate, ready]);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,7 +63,9 @@ export default function AdminPage() {
       .then((me) => !cancelled && setLoad({ kind: 'ready', me }))
       .catch((error: unknown) => {
         if (cancelled) return;
-        setLoad(errorStatus(error) === 401 ? { kind: 'signed-out' } : { kind: 'error' });
+        if (errorStatus(error) === 401) return setLoad({ kind: 'signed-out' });
+        const lockedUntil = (error as { response?: { data?: { lockedUntil?: unknown } } }).response?.data?.lockedUntil;
+        setLoad({ kind: 'error', locked: errorCode(error) === 'ACCOUNT_LOCKED' ? lockedMessage(lockedUntil) : undefined });
       });
     return () => {
       cancelled = true;
@@ -81,7 +86,6 @@ export default function AdminPage() {
 
   // `me` (standing and systems) is read again
   // when the window regains focus (at most every 15 seconds); a failed read keeps the last one.
-  const ready = load.kind === 'ready';
   useEffect(() => {
     if (!ready) return;
     let readAt = Date.now();
@@ -106,7 +110,7 @@ export default function AdminPage() {
     case 'signed-out':
       return <Navigate to={signInAgainHref(pathname + search, false)} replace />;
     case 'error':
-      return <AdminError onRetry={reload} />;
+      return <AdminError locked={load.locked} onRetry={reload} />;
     case 'ready':
       if (!isAdmin(load.me)) return <NotAnAdmin me={load.me} />;
       if (needsCode(load.me)) return <CodeOwed me={load.me} onPassed={reload} />;
@@ -263,14 +267,14 @@ function AdminLoading() {
 }
 
 /** VRMS spec 0028, AC-22: Admin's first load failed; the idling truck panel inside the shell. */
-function AdminError({ onRetry }: { onRetry: () => void }) {
+function AdminError({ locked, onRetry }: { locked?: string; onRetry: () => void }) {
   return (
     <LauncherShell>
       <ScenePanel
         heading="h1"
         scene={<LoadScene />}
         title="We couldn't load Admin."
-        line="Check your connection, then try again."
+        line={locked ?? 'Check your connection, then try again.'}
         actions={
           <Button size="touch" onClick={onRetry}>
             <RotateCw aria-hidden="true" />

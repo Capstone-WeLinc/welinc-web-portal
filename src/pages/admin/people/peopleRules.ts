@@ -1,6 +1,7 @@
 import type { AdminMe, SystemCode } from '@/lib/admin';
 import type { CatalogSystem, ManagedPerson, PeopleGroup, PeopleSort, PersonDetail } from '@/lib/adminApi';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { systemLabel } from '@/lib/systemLabel';
 import { SYSTEMS } from '../useAdminSystem';
 import { roleNames } from '../useCatalogs';
 import { roleName } from './personStatus';
@@ -110,7 +111,7 @@ export function personPill(
     };
   }
   // Who does what: a system admin took them off that system only
-  if (person.offIn && person.offIn.length > 0) return { label: `No access to ${orList(person.offIn)}`, tone: 'muted' };
+  if (person.offIn && person.offIn.length > 0) return { label: `No access to ${orList(person.offIn.map(systemLabel))}`, tone: 'muted' };
   if (!person.isActive) return { label: 'Inactive', tone: 'muted' };
   if (person.isLocked) return { label: 'Locked', tone: 'error' };
   if (!person.passwordSet) return { label: 'Pending', tone: 'navy' };
@@ -244,7 +245,7 @@ export function subLine(
   if (labels.length > 0) return labels.join(', ');
   // Who does what: taken off this viewer's system only
   const off = (person.offIn ?? []).filter((s) => systems.includes(s));
-  if (off.length > 0) return `No access to ${orList(off)}`;
+  if (off.length > 0) return `No access to ${orList(off.map(systemLabel))}`;
   return personSystems(person).length > 0 ? 'No role in your systems' : 'No access to any system';
 }
 
