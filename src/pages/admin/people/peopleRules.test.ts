@@ -201,6 +201,7 @@ describe('the status pill (AC-7)', () => {
   it('shows Locked and Inactive', () => {
     expect(personPill({ ...base, isLocked: true })).toEqual({ label: 'Locked', tone: 'error' });
     expect(personPill({ ...base, isActive: false })).toEqual({ label: 'Inactive', tone: 'muted' });
+    expect(personPill({ ...base, offIn: ['VMMS'] }).label).toBe('No access to VMMMS');
   });
 
   it('picks the first that applies: deleted, then inactive, then locked, then pending', () => {

@@ -14,6 +14,7 @@ import {
 } from '@/lib/adminApi';
 import { formatDateTime } from '@/lib/format';
 import { notifyError, notifySuccess } from '@/lib/notify';
+import { systemLabel } from '@/lib/systemLabel';
 import { ActivityList } from '../activity/ActivityList';
 import { ViewError } from '../AdminStates';
 import { useAsync } from '../useAsync';
@@ -129,7 +130,7 @@ export function ActivityTab({ person, me, version }: { person: PersonDetail; me:
             <SegmentedControlItem value="all">All</SegmentedControlItem>
             {systems.map((s) => (
               <SegmentedControlItem key={s} value={s}>
-                {s}
+                {systemLabel(s)}
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
