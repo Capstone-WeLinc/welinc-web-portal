@@ -111,6 +111,11 @@ describe('buttons by status (AC-8)', () => {
     expect(await openMenu()).toContain('Send new temporary password');
   });
 
+  it('offers no temporary password for a person who set their own', async () => {
+    render(<PersonHeaderActions person={person()} me={me()} catalog={catalog} actions={actions()} />);
+    expect(await openMenu()).not.toContain('Send new temporary password');
+  });
+
   it('does not call a pending person pending when they are also locked', () => {
     render(<PersonHeaderActions person={person({ passwordSet: false, isLocked: true })} me={me()} catalog={catalog} actions={actions()} />);
     expect(screen.queryByRole('button', { name: 'Send new one' })).not.toBeInTheDocument();
@@ -121,13 +126,12 @@ describe('buttons by status (AC-8)', () => {
 describe('the more actions menu (AC-8)', () => {
   it('lists every action for an active person in someone else\'s systems', async () => {
     render(<PersonHeaderActions person={person()} me={me()} catalog={catalog} actions={actions()} />);
-    expect(await openMenu()).toEqual(['Send new temporary password', 'End all sessions', 'Deactivate', 'Delete account']);
+    expect(await openMenu()).toEqual(['End all sessions', 'Deactivate', 'Delete account']);
   });
 
   it('gives a suite admin Deactivate and Remove from all systems on an admin account', async () => {
     render(<PersonHeaderActions person={person({ roles: [ADMIN_VRMS] })} me={me({ suiteAdmin: true, adminOf: [] })} catalog={catalog} actions={actions()} />);
     expect(await openMenu()).toEqual([
-      'Send new temporary password',
       'End all sessions',
       'Deactivate',
       'Remove from all systems',
@@ -146,7 +150,7 @@ describe('the more actions menu (AC-8)', () => {
   });
 
   it('lets a system admin unlock and reset a person another system uses too', async () => {
-    const shared = person({ roles: [{ role: 'MECHANIC', system: 'VRMS' }, { role: 'OPERATIONS', system: 'BMS' }], isLocked: true });
+    const shared = person({ roles: [{ role: 'MECHANIC', system: 'VRMS' }, { role: 'OPERATIONS', system: 'BMS' }], isLocked: true, passwordSet: false });
     render(<PersonHeaderActions person={shared} me={me()} catalog={catalog} actions={actions()} />);
     expect(screen.getByRole('button', { name: 'Unlock account' })).toBeInTheDocument();
     await openMenu();
@@ -174,9 +178,9 @@ describe('the more actions menu (AC-8)', () => {
     expect(api.setPersonActive).toHaveBeenCalledWith('p1', 'VRMS', true);
   });
 
-  it('hides End all sessions, Deactivate and Delete on your own page', async () => {
+  it('shows no ⋮ on your own page, where every item would be hidden', () => {
     render(<PersonHeaderActions person={person({ id: 'me' })} me={me()} catalog={catalog} actions={actions()} />);
-    expect(await openMenu()).toEqual(['Send new temporary password']);
+    expect(screen.queryByRole('button', { name: 'More account actions' })).not.toBeInTheDocument();
   });
 
   it('shows no ⋮ on an inactive suite admin, where every item would be hidden', () => {
@@ -192,7 +196,7 @@ describe('the more actions menu (AC-8)', () => {
 
   it('hides Deactivate and Delete on a suite admin', async () => {
     render(<PersonHeaderActions person={person({ suiteAdmin: true })} me={me()} catalog={catalog} actions={actions()} />);
-    expect(await openMenu()).toEqual(['Send new temporary password', 'End all sessions']);
+    expect(await openMenu()).toEqual(['End all sessions']);
   });
 
   it('disables Delete with "Shared with BMS" when a system admin shares the account with a system they do not admin', async () => {

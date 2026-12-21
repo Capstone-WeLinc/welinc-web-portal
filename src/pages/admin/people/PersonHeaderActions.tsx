@@ -141,7 +141,8 @@ export function PersonHeaderActions({
   const offOnly = !me.suiteAdmin && personSystems(person).length > 1;
   // The ⋮ menu shows only when it holds something: an action, or the one line that says who handles
   // this person (a viewer who may not act). With nothing in it there is no ⋮ at all.
-  const showSendCode = !!system && person.isActive;
+  // Spec 0009, AC-38: a temporary password only while the person has not set their own
+  const showSendCode = !!system && person.isActive && !person.passwordSet;
   const showEndSessions = !!system && !self && person.isActive;
   const showSetStatus = !!system && canSetStatus;
   const hasMenu = showSendCode || showEndSessions || showSetStatus || canRemoveAll || canDelete || !mayAct;
