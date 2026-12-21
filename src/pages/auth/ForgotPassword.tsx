@@ -79,7 +79,14 @@ export default function ForgotPassword() {
       setCode('');
       setStep('code');
     } catch (err) {
-      setError(tooMany(err) ? RATE_LIMITED_MESSAGE : "We couldn't send the code. Check your connection and try again.");
+      // 400 is the server refusing the address itself, such as one with no domain ending
+      setError(
+        tooMany(err)
+          ? RATE_LIMITED_MESSAGE
+          : isAxiosError(err) && err.response?.status === 400
+            ? 'Enter a whole email, like name@example.com.'
+            : "We couldn't send the code. Check your connection and try again.",
+      );
     } finally {
       setLoading(false);
     }

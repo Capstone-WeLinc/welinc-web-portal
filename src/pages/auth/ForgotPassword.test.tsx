@@ -61,6 +61,20 @@ async function toCodeStep() {
 }
 
 describe('ForgotPassword', () => {
+  it('asks for a whole email when the server refuses the address', async () => {
+    post.mockRejectedValue(failure(400));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ForgotPassword />
+      </MemoryRouter>,
+    );
+    await user.type(screen.getByLabelText(/^Email/), 'juan@welinc');
+    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    expect(await screen.findByText('Enter a whole email, like name@example.com.')).toBeTruthy();
+    expect(screen.queryByText(/check your connection/i)).toBeNull();
+  });
+
   it('never says whether the email has an account', async () => {
     await toCodeStep();
     expect(post).toHaveBeenCalledWith('/auth/forgot-password', { email: 'pedro@welinc.com' });
