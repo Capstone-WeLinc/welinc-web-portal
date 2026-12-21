@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import AdminPage from './AdminPage';
 
@@ -68,4 +68,9 @@ describe('opening an admin page without a working session', () => {
     expect(window.location.search).toBe('?next=%2Fadmin%2Fpeople');
   });
 
+  it('says the account is locked, not to check the connection', async () => {
+    handlers.me = () => Promise.reject({ response: { status: 403, data: { code: 'ACCOUNT_LOCKED' } } });
+    await renderAt('/admin');
+    expect(screen.queryByText(/check your connection/i)).toBeNull();
+  });
 });
