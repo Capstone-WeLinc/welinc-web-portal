@@ -36,6 +36,7 @@ import { Cell, DataTable, Muted, PersonCell, Row } from '../AdminTable';
 /** AC-1: at most three suite admins, never fewer than one. */
 const MAX_SUITE_ADMINS = 3;
 const SEARCH_DELAY_MS = 300;
+const SHOWN_CANDIDATES = 8;
 
 /** The answers of AC-1 and AC-2, in the dialog's words. */
 function suiteAdminFailure(error: unknown, fallback: string): string {
@@ -149,6 +150,21 @@ export function SuiteAdminsView({ me }: { me: AdminMe }) {
   );
 }
 
+/**
+ * The server can't filter for "no role", so read on past a page full of role holders until there
+ * are enough people to show, or no more matches.
+ */
+async function findCandidates(q: string): Promise<ManagedPerson[]> {
+  const found: ManagedPerson[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await listPeople({ system: null, q, status: 'ACTIVE', assignable: true, limit: 100, cursor });
+    found.push(...page.items.filter((p) => p.roles.length === 0 && !p.suiteAdmin));
+    cursor = page.next ?? undefined;
+  } while (cursor && found.length < SHOWN_CANDIDATES);
+  return found;
+}
+
 function AddSuiteAdminDialog({
   open,
   onOpenChange,
@@ -174,10 +190,8 @@ function AddSuiteAdminDialog({
   }, [typed]);
 
   // Only people with no role can be a suite admin (AC-1); the server checks again
-  const { state: found } = useAsync(`${open}|${q}`, async () =>
-    open && q.length >= 2 ? (await listPeople({ system: null, q, status: 'ACTIVE' })).items : [],
-  );
-  const candidates = found.kind === 'ready' ? found.value.filter((p) => p.roles.length === 0 && !p.suiteAdmin) : [];
+  const { state: found } = useAsync(`${open}|${q}`, async () => (open && q.length >= 2 ? findCandidates(q) : []));
+  const candidates = found.kind === 'ready' ? found.value : [];
 
   const reset = () => {
     setTyped('');
@@ -277,7 +291,7 @@ function AddSuiteAdminDialog({
                         No active account without a system role matches.
                       </li>
                     )}
-                    {candidates.slice(0, 8).map((person) => (
+                    {candidates.slice(0, SHOWN_CANDIDATES).map((person) => (
                       <li key={person.id}>
                         <button
                           type="button"
