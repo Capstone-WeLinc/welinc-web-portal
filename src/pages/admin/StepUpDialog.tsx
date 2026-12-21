@@ -38,8 +38,11 @@ export function StepUpDialog() {
   const [verifying, setVerifying] = useState(false);
   const [wait, setWait] = useState(0);
   const settle = useRef<((passed: boolean) => void) | null>(null);
+  // The send whose answer still counts: closing the dialog or sending again drops older ones
+  const sendNo = useRef(0);
 
   const finish = useCallback((passed: boolean) => {
+    sendNo.current += 1;
     settle.current?.(passed);
     settle.current = null;
     setStage({ kind: 'closed' });
@@ -49,11 +52,13 @@ export function StepUpDialog() {
   }, []);
 
   const send = useCallback(async () => {
+    const mine = ++sendNo.current;
     setStage({ kind: 'sending' });
     setError('');
     setCode('');
     try {
       const { data } = await api.post<AdminCodeAnswer>('/auth/admin/code', {});
+      if (mine !== sendNo.current) return;
       if (codeAlreadyPassed(data)) {
         finish(true);
         return;
@@ -61,6 +66,7 @@ export function StepUpDialog() {
       setWait(data.resendAfter);
       setStage({ kind: 'code', challengeId: data.challengeId, email: data.email });
     } catch (err) {
+      if (mine !== sendNo.current) return;
       const failure = codeFailure(err);
       setStage({
         kind: 'failed',
