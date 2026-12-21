@@ -70,7 +70,7 @@ function RouteScene({ code }: { code: string }) {
         <circle cx="12" cy="11.5" r="4.5" fill="var(--sidebar)" />
       </g>
       <text x="686" y="104" textAnchor="middle" fontSize="12" fill="var(--white)" fillOpacity="0.6">
-        {code}
+        {systemLabel(code)}
       </text>
     </svg>
   );
@@ -135,7 +135,7 @@ export function LaunchCover({ system, scene }: { system: LauncherSystem; scene: 
       {scene === 2 && <DockScene />}
       {scene === 3 && <RouteScene code={system.system} />}
       {scene === 4 && <LoadScene />}
-      <p className="text-body text-white/85">{copy.line(system.system)}</p>
+      <p className="text-body text-white/85">{copy.line(systemLabel(system.system))}</p>
     </div>
   );
 }

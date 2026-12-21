@@ -80,6 +80,17 @@ describe('the sign in form', () => {
     expect(post.mock.calls[0][1]).toMatchObject({ email: 'vrms.admin@welinc.com' });
   });
 
+  it('answers an empty field with its own message, and sends nothing', async () => {
+    renderLogin();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+    expect(screen.getByText('Enter your email.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Email'), 'ana');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+    expect(screen.getByText('Enter your password.')).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('shows the failure inline and keeps the form, so the person can try again', async () => {
     post.mockRejectedValue(failure(401));
     const onSignedIn = renderLogin();

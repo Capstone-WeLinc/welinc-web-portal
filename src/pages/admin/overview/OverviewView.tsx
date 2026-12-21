@@ -223,7 +223,7 @@ function RecentChanges({ report }: { report: Report }) {
               <Cell>
                 <p className="break-words text-foreground">
                   {label(change.type)}
-                  {change.system ? ` (${change.system})` : ''}
+                  {change.system ? ` (${systemLabel(change.system)})` : ''}
                   {change.newValue && change.type === 'ROLE_CHANGED' ? `, now ${change.newValue}` : ''}
                 </p>
                 {change.reason && <p className="text-caption break-words text-muted-foreground">"{change.reason}"</p>}
