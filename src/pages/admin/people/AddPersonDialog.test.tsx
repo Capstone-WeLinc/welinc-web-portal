@@ -157,6 +157,7 @@ describe('Add a user (AC-22, AC-23)', () => {
     await fill(within(dialog()).getByLabelText('Full name'), 'Ma. Cristina dela Cruz');
     await fill(within(dialog()).getByLabelText(/Contact number/), '+63 917 555 0142');
     await pick(/^Mechanic/);
+    expect(within(dialog()).getByText(/temporary password; it works for 24 hours/)).toBeInTheDocument();
     await submit('Add and send invite');
     expect(api.createPerson).toHaveBeenCalledWith({
       system: 'VRMS',

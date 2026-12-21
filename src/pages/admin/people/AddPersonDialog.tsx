@@ -419,10 +419,10 @@ function summary({
   system: SystemCode;
 }): string {
   if (blocked) return 'This email can’t be added here. Check the address, or pick another system.';
-  if (!role) return giving ? `Pick their role in ${systemLabel(system)}.` : `Pick a role in ${systemLabel(system)}. We email them a code to set a password.`;
+  if (!role) return giving ? `Pick their role in ${systemLabel(system)}.` : `Pick a role in ${systemLabel(system)}. We email them a temporary password.`;
   const who = name || 'They';
   if (giving) return `${who} gets ${role} in ${systemLabel(system)} straight away and signs in with their current password.`;
-  return `${who} gets ${role} in ${systemLabel(system)}. We email them a code to set a password; it works for one hour, and they show as Pending until then.`;
+  return `${who} gets ${role} in ${systemLabel(system)}. We email them a temporary password; it works for 24 hours, and they show as Pending until they use it.`;
 }
 
 type IconState = 'none' | 'invalid' | 'checking' | EmailCheck['status'] | null;
