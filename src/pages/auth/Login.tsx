@@ -73,6 +73,16 @@ export default function Login({ onSignedIn, notice: noticeOverride }: LoginProps
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
+    // The form is `noValidate`, so an empty field gets the page's own message, not the browser's bubble
+    if (!email.trim()) {
+      setError('Enter your email.');
+      emailRef.current?.focus();
+      return;
+    }
+    if (!password) {
+      setError('Enter your password.');
+      return;
+    }
     setError('');
     setLoading(true);
 
@@ -141,7 +151,7 @@ export default function Login({ onSignedIn, notice: noticeOverride }: LoginProps
             </SplitNotice>
           )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4.5">
+          <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4.5">
             <div>
               <SplitLabel htmlFor="login-email">Email</SplitLabel>
               <Input

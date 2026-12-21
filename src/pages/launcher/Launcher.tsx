@@ -139,7 +139,7 @@ export default function Launcher({ answer, params, banner, arrive = false, onLau
         window.history.replaceState(window.history.state, '', `${window.location.pathname}${withoutLaunchParams(window.location.search)}`);
       }
       if (request && 'denied' in request) {
-        notifyError(`You can’t open ${request.denied} with this account. Pick a system below.`);
+        notifyError(`You can’t open ${systemLabel(request.denied)} with this account. Pick a system below.`);
       }
     }
     if (!request || 'denied' in request) return;

@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { AdminMe } from '@/lib/admin';
 import { signedInSystems } from '@/lib/launcher';
+import { systemLabel } from '@/lib/systemLabel';
 import { useHeldAnswer } from '@/lib/sessionWatch/watch';
 import { SUITE_MANAGEMENT } from '@/lib/title';
 import { cn } from '@/lib/utils';
@@ -48,7 +49,7 @@ function grouped(views: AdminView[]): { group: AdminViewGroup | null; views: Adm
 
 /** Who this console is for, under the Suite management title: "Suite admin" or "VRMS admin" (AC-17). */
 function standing(me: AdminMe): string {
-  return me.suiteAdmin ? 'Suite admin' : `${me.adminOf.join(', ')} admin`;
+  return me.suiteAdmin ? 'Suite admin' : `${me.adminOf.map(systemLabel).join(', ')} admin`;
 }
 
 /**
